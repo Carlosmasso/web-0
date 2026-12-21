@@ -4,9 +4,10 @@
 //   pnpm add -D three   (solo hace falta para compilar)
 //   pnpm dlx esbuild scripts/maketa-avatar.src.js --bundle --minify --format=iife --outfile=public/maketa-avatar.js
 //
-// Busca `[data-maketa-avatar]`, monta la lámina una vez al entrar en pantalla y se queda
-// ensamblada (flota y sigue al cursor). Al pasar el cursor se desmonta y vuelve a montarse.
+// Busca `[data-maketa-avatar]` y repite sin parar el ciclo: la lámina se monta, se queda
+// ensamblada unos segundos (flota y sigue al cursor), se desmonta y vuelve a empezar.
 // Se pausa fuera de pantalla y con la pestaña oculta. Sin WebGL deja el SVG que ya hay dentro.
+// Con movimiento reducido no se carga; si se cargara, se queda ensamblada y quieta.
 import {
   Scene, PerspectiveCamera, WebGLRenderer, HemisphereLight, DirectionalLight, Group,
   MeshStandardMaterial, Mesh, Shape, Path, ExtrudeGeometry, Vector3,
@@ -133,9 +134,6 @@ function mount(box) {
     target.x = clamp((e.clientX - (r.left + r.width / 2)) / 400, -1, 1)
     target.y = clamp((e.clientY - (r.top + r.height / 2)) / 400, -1, 1)
   }, { passive: true })
-  box.addEventListener('pointerenter', function () {
-    if (!reduce && !playing) { clock = EXIT; playing = true }
-  })
 
   function frame(now) {
     requestAnimationFrame(frame)
@@ -146,7 +144,6 @@ function mount(box) {
     if (playing) {
       clock += dt
       if (clock >= CYCLE) clock = 0
-      if (clock >= HOLD && clock < EXIT) { clock = HOLD; playing = false }
     }
     timeAll += dt
     pose(clock)

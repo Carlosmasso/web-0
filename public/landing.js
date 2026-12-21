@@ -16,10 +16,9 @@
 
   /* ---------- 0. avatar 3D del hero ---------- */
   // El bundle (three + la pieza, ~145 kB gzip) se pide en reposo, ya cargada la página, y
-  // no se pide con movimiento reducido, con ahorro de datos ni en pantallas estrechas (ahí el
-  // avatar ni se muestra): se queda el SVG plano.
+  // no se pide con movimiento reducido ni con ahorro de datos: ahí se queda el SVG plano.
   var avatar = document.querySelector('[data-maketa-avatar]')
-  if (avatar && !reduce && window.matchMedia('(min-width: 1280px)').matches && !(navigator.connection && navigator.connection.saveData)) {
+  if (avatar && !reduce && !(navigator.connection && navigator.connection.saveData)) {
     var loadAvatar = function () {
       var s = document.createElement('script')
       s.src = '/maketa-avatar.js'
