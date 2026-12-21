@@ -421,13 +421,15 @@
       '<svg class="totop__arrow" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>' +
     '</span>'
   document.body.appendChild(top)
-  var fill = top.querySelector('.totop__fill')
+  // `anillo` y no `fill`: con `var`, todo el archivo comparte ámbito y `fill` ya
+  // es la función que pinta el negocio en la demo de la portada (sección 2).
+  var anillo = top.querySelector('.totop__fill')
   var ticking = false
   var sync = function () {
     ticking = false
     var max = doc.scrollHeight - innerHeight
     var k = max > 0 ? Math.min(1, scrollY / max) : 0
-    fill.style.strokeDashoffset = String(1 - k)
+    anillo.style.strokeDashoffset = String(1 - k)
     top.classList.toggle('is-on', scrollY > innerHeight * 0.8)
   }
   addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(sync) } }, { passive: true })

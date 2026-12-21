@@ -98,21 +98,78 @@ main:focus { outline: none; }
 .btn--down .arrow { transform: rotate(90deg); }
 .btn--down:hover .arrow { transform: rotate(90deg) translateX(4px); }
 .btn--primary { background: var(--ink); color: #fff; }
-.btn--primary::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--accent);
-  transform: translateY(101%);
-  transition: transform 0.45s var(--ease);
-}
 .btn--primary:hover { color: #fff; transform: translateY(-2px); box-shadow: 0 14px 30px rgba(59, 83, 214, 0.28); }
-.btn--primary:hover::before { transform: translateY(0); }
+/* Con ratón, el relleno azul sube desde abajo al pasar por encima. Solo con ratón:
+   en una pantalla táctil el hover se quedaría pegado tras tocar. El botón con
+   luz (`.btn--luz`, el del hero) no lo lleva: ya tiene su propio efecto. */
+@media (hover: hover) {
+  .btn--primary:not(.btn--luz)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--accent);
+    transform: translateY(101%);
+    transition: transform 0.45s var(--ease);
+  }
+  .btn--primary:not(.btn--luz):hover::before { transform: translateY(0); }
+}
 .btn--quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px #d9d7d0; }
 .btn--quiet:hover { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); transform: translateY(-2px); }
 .btn--white { background: #fff; color: var(--ink); }
 .btn--white:hover { color: var(--ink); transform: translateY(-2px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25); }
+
+/* `.btn--luz`: borde "aurora". Todo el borde encendido en azules que giran
+   despacio, con un halo suave por fuera. Va en el botón del hero de la
+   portada y en el del cierre de la portada y de /trabajos.html; en una misma
+   página nunca hay dos a la vista: un brillo que se mueve
+   llama la atención mientras sea el único en pantalla; repartido por la página
+   (o fijo en el menú, que vuelve al subir) deja de señalar. El configurador
+   tiene su versión en shell.css (`.shell__cta.is-aurora`).
+   Se probó antes una luz que recorría el borde (un trazo SVG): obligaba a seguir
+   una línea con la vista y no terminó de convencer. Aquí no hay nada que seguir:
+   el borde siempre está entero y solo rota el color.
+   Capas, dentro del contexto que aísla `.btn` (`isolation`), bajo el texto:
+     ::after  (z -2) el halo: el mismo degradado, desenfocado y algo más grande.
+     ::before (z -1) el botón: relleno `--luz-fondo` en el padding-box y el degradado
+              cónico en el border-box, que es lo que se ve como borde de 2 px.
+   El giro es `--aurora`, registrada con @property para poder animarla. La
+   animación va en cada capa (no en el botón heredándola) y las dos arrancan a la
+   vez. Sin @property el degradado se queda quieto (por eso el `, 0deg`); con
+   movimiento reducido, también. El fondo del propio botón es respaldo:
+   ::before lo tapa, y el halo, que lo pisa, solo se ve por fuera. */
+@property --aurora { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes aurora-gira { to { --aurora: 360deg; } }
+.btn--luz { --luz-fondo: var(--ink); overflow: visible; }
+/* En el botón blanco (el del cierre, sobre la caja oscura) el relleno es blanco. */
+.btn--white.btn--luz { --luz-fondo: #fff; }
+.btn--luz::before,
+.btn--luz::after {
+  content: '';
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: aurora-gira 8s linear infinite;
+}
+.btn--luz::before {
+  inset: 0;
+  z-index: -1;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--luz-fondo), var(--luz-fondo)) padding-box,
+    conic-gradient(from var(--aurora, 0deg), #3b53d6, #8fa0ff, #5b3bd6, #3b9bd6, #3b53d6) border-box;
+}
+.btn--luz::after {
+  inset: -2px;
+  z-index: -2;
+  background: conic-gradient(from var(--aurora, 0deg), #3b53d6, #8fa0ff, #5b3bd6, #3b9bd6, #3b53d6);
+  filter: blur(14px);
+  opacity: 0.45;
+  transition: opacity 0.35s ease;
+}
+@media (hover: hover) {
+  .btn--luz:hover::after { opacity: 0.75; }
+}
 .btn--sm { min-height: 42px; padding: 0 18px; font-size: 15px; border-radius: 12px; }
 .btn--block { width: 100%; }
 
@@ -602,7 +659,6 @@ main:focus { outline: none; }
 @media (hover: none) {
   .btn:hover, .chip:hover, .swatch:hover, .pill:hover, .round-btn:hover { transform: none; }
   .round-btn:hover { background: #fff; color: var(--ink); border-color: #d9d7d0; }
-  .btn--primary:hover::before { transform: translateY(101%); }
   .btn--primary:hover { box-shadow: none; }
   .flow__item[data-off='0'] .tcard:hover .tcard__web { transform: none; }
 }
@@ -700,6 +756,7 @@ main:focus { outline: none; }
   .btn:hover .arrow, .flow__item[data-off='0'] .tcard:hover .tcard__web { transform: none; }
   .btn--down:hover .arrow { transform: rotate(90deg); }
   .btn:active, .chip:active, .swatch:active, .round-btn:active { scale: none; }
+  /* El borde aurora del hero se queda quieto (la regla de arriba para su giro), pero entero. */
   .js .reveal, .js .check { transform: none; }
   /* La barra de progreso sigue al scroll del propio usuario: se queda. */
   @supports (animation-timeline: scroll()) {

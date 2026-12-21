@@ -51,6 +51,12 @@ import { useHistory } from "./useHistory";
 // UNA web con versiones; tú tienes un proyecto por cliente.
 const FIRST_NAME = isStudio ? "Proyecto 1" : "Mi web";
 
+// "Quiero esta web" se enciende (borde aurora, ver `.is-aurora` en shell.css)
+// cuando el cliente ya ha jugado: tras estos cambios de diseño o de contenido en
+// la visita. Antes, un brillo girando en la esquina distrae mientras se diseña;
+// después, señala el siguiente paso. Misma idea que la cinta de las demos.
+const CAMBIOS_PARA_AURORA = 4;
+
 // "Qué es Maketa" vive en app.html, fuera de #root, para que esté en el HTML
 // inicial. En el móvil el lienzo y la hoja la taparían, así que se repite al
 // final de la hoja (el CSS enseña una copia u otra según el ancho). Se copia de
@@ -114,6 +120,7 @@ export function App() {
   const [zipping, setZipping] = useState(false);
   const [showContact, setShowContact] = useState(false);
   const [showTour, setShowTour] = useState(false);
+  const [aurora, setAurora] = useState(false);
   // ---- la hoja del panel en móvil ----
   //
   // En móvil el lienzo manda: ocupa la parte de arriba y no se mueve, y el
@@ -167,6 +174,20 @@ export function App() {
   useEffect(() => {
     if (!isStudio) track("configurator_opened");
   }, []);
+
+  // Cuenta los cambios comparando con el estado anterior (y no las veces que
+  // corre el efecto, que en desarrollo React lanza dos veces al montar).
+  const cambiosRef = useRef({ raw, content, n: 0 });
+  useEffect(() => {
+    const prev = cambiosRef.current;
+    if (aurora || (prev.raw === raw && prev.content === content)) return;
+    const n = prev.n + 1;
+    cambiosRef.current = { raw, content, n };
+    if (n >= CAMBIOS_PARA_AURORA) {
+      setAurora(true);
+      if (!isStudio) track("cta_highlighted");
+    }
+  }, [raw, content, aurora]);
 
   // Tour de bienvenida: la primera vez que se abre (en cualquier modo), tras un
   // respiro para que el preview haya cargado. Una vez visto, no vuelve solo;
@@ -309,8 +330,9 @@ export function App() {
 
   const openContact = useCallback(() => {
     setShowContact(true);
-    if (!isStudio) track("contact_opened");
-  }, []);
+    // `aurora`: si el botón ya estaba encendido, para ver si encenderlo ayuda.
+    if (!isStudio) track("contact_opened", { aurora });
+  }, [aurora]);
 
   /** Cambia solo el acabado, conservando paleta, tipografía y estructura. */
   const switchAesthetic = useCallback(
@@ -821,7 +843,11 @@ export function App() {
                 {zipping ? "Empaquetando…" : "Descargar .zip"}
               </button>
             )}
-            <button onClick={openContact} type="button" className="shell__cta">
+            <button
+              onClick={openContact}
+              type="button"
+              className={`shell__cta${aurora ? " is-aurora" : ""}`}
+            >
               Quiero esta web <svg className="shell__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
           </div>

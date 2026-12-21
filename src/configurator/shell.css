@@ -1696,6 +1696,65 @@ body {
 .shell__cta:hover {
   filter: brightness(1.08);
 }
+
+/* Borde "aurora" (el mismo del botón del hero de la landing, `.btn--luz`): el
+   borde entero encendido en azules que giran despacio, con halo. App.jsx pone
+   `is-aurora` cuando el cliente ya ha hecho unos cuantos cambios: antes distraería
+   mientras diseña; después señala el siguiente paso. Azules más claros que en la
+   landing porque aquí el relleno ya es azul. Capas, aisladas bajo el texto:
+   ::after (z -2) el halo desenfocado; ::before (z -1) relleno azul + borde de
+   2 px con el degradado. Entra con un fundido, no de golpe. */
+@property --aurora {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes aurora-gira {
+  to {
+    --aurora: 360deg;
+  }
+}
+@keyframes aurora-entra {
+  from {
+    opacity: 0;
+  }
+}
+.shell__cta {
+  position: relative;
+  isolation: isolate;
+}
+.shell__cta.is-aurora::before,
+.shell__cta.is-aurora::after {
+  content: "";
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+  animation:
+    aurora-gira 8s linear infinite,
+    aurora-entra 0.8s ease-out;
+}
+.shell__cta.is-aurora::before {
+  inset: 0;
+  z-index: -1;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--c-accent-strong), var(--c-accent-strong)) padding-box,
+    conic-gradient(from var(--aurora, 0deg), #8fa0ff, #c9d2ff, #7c5cff, #5ec8f0, #8fa0ff) border-box;
+}
+.shell__cta.is-aurora::after {
+  inset: -2px;
+  z-index: -2;
+  background: conic-gradient(from var(--aurora, 0deg), #8fa0ff, #c9d2ff, #7c5cff, #5ec8f0, #8fa0ff);
+  filter: blur(12px);
+  opacity: 0.5;
+}
+/* Con movimiento reducido el color no gira, pero el borde se queda encendido. */
+@media (prefers-reduced-motion: reduce) {
+  .shell__cta.is-aurora::before,
+  .shell__cta.is-aurora::after {
+    animation: none;
+  }
+}
 /* La flecha de la landing: el mismo trazo, y avanza al pasar el ratón como allí.
    Une la acción principal de las dos superficies. */
 .shell__arrow {
