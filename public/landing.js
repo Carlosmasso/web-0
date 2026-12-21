@@ -14,6 +14,23 @@
     try { window.va && window.va('event', data ? { name: name, data: data } : { name: name }) } catch (e) {}
   }
 
+  /* ---------- 0. avatar 3D del hero ---------- */
+  // El bundle (three + la pieza, ~145 kB gzip) se pide en reposo, ya cargada la página, y
+  // no se pide con movimiento reducido, con ahorro de datos ni en pantallas estrechas (ahí el
+  // avatar ni se muestra): se queda el SVG plano.
+  var avatar = document.querySelector('[data-maketa-avatar]')
+  if (avatar && !reduce && window.matchMedia('(min-width: 1280px)').matches && !(navigator.connection && navigator.connection.saveData)) {
+    var loadAvatar = function () {
+      var s = document.createElement('script')
+      s.src = '/maketa-avatar.js'
+      s.async = true
+      document.body.appendChild(s)
+    }
+    var whenIdle = window.requestIdleCallback || function (f) { setTimeout(f, 600) }
+    if (document.readyState === 'complete') whenIdle(loadAvatar)
+    else window.addEventListener('load', function () { whenIdle(loadAvatar) })
+  }
+
   /* ---------- 1. apariciones ---------- */
   // Se repiten al volver a bajar: un bloque se "rearma" solo cuando sale del todo
   // por abajo (has subido por encima de él). Lo que sale por arriba se queda a la

@@ -157,6 +157,22 @@ main:focus { outline: none; }
 .nav__in { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 14px; padding-bottom: 14px; }
 .wordmark { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 750; font-size: 19px; letter-spacing: -0.02em; }
 .wordmark:hover { color: var(--ink); }
+/* El logo es el favicon: al cargar, el bloque "por colocar" encaja; al pasar por encima,
+   los bloques se levantan en cascada y se recolocan. Solo transform/opacity sobre SVG. */
+.wm__frame, .wm__head, .wm__a, .wm__b { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .wm__b { animation: wm-snap 0.9s var(--ease) 0.6s backwards; }
+  .wm__head, .wm__a, .wm__b, .wm__frame { transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .wordmark:hover .wm__frame { transform: scale(1.04); }
+  .wordmark:hover .wm__head { transform: translateY(-1.6px); }
+  .wordmark:hover .wm__a { transform: translateY(-1.1px); transition-delay: 0.05s; }
+  .wordmark:hover .wm__b { transform: translateY(-1.1px) translateX(0.6px); transition-delay: 0.1s; }
+}
+@keyframes wm-snap {
+  0% { transform: translate(3px, -4px) scale(0.85); opacity: 0; }
+  55% { transform: translate(1px, -1.6px) scale(1); opacity: 0.5; }
+  100% { transform: none; opacity: 0.5; }
+}
 .nav__links { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
 .navlink { position: relative; color: var(--ink-soft); font-size: 15px; font-weight: 500; transition: color 0.2s ease; }
 .navlink:hover { color: var(--ink); }
@@ -187,6 +203,16 @@ main:focus { outline: none; }
 
 .hero { position: relative; padding: clamp(64px, 9vw, 120px) 0 clamp(64px, 8vw, 110px); overflow: hidden; }
 .hero__copy { position: relative; max-width: 1180px; margin: 0 auto; text-align: center; padding: 0 24px; }
+/* Avatar 3D del favicon: flota a la derecha del titular, con las piezas decorativas, y solo
+   en pantallas anchas (donde sobra sitio). El SVG plano es el respaldo; cuando
+   /maketa-avatar.js monta el canvas añade .is-3d y el plano se desvanece. */
+.hero__avatar { display: none; }
+@media (min-width: 1280px) {
+  .hero__avatar { display: block; position: absolute; right: clamp(40px, 5vw, 110px); top: 40px; width: 168px; height: 168px; }
+}
+.hero__avatar-flat { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); transform: rotate(-6deg); transition: opacity 0.35s ease; }
+.hero__avatar.is-3d .hero__avatar-flat { opacity: 0; }
+.avatar3d__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .badge {
   display: inline-flex;
   align-items: center;
