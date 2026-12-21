@@ -51,6 +51,18 @@ import { useHistory } from "./useHistory";
 // UNA web con versiones; tú tienes un proyecto por cliente.
 const FIRST_NAME = isStudio ? "Proyecto 1" : "Mi web";
 
+// "Qué es Maketa" vive en app.html, fuera de #root, para que esté en el HTML
+// inicial. En el móvil el lienzo y la hoja la taparían, así que se repite al
+// final de la hoja (el CSS enseña una copia u otra según el ancho). Se copia de
+// la página para no tener dos textos que mantener; los títulos bajan un nivel
+// porque el h1 de la página es el de la copia original.
+const QUE_ES =
+  typeof document === "undefined"
+    ? ""
+    : (document.getElementById("que-es")?.innerHTML ?? "")
+        .replace(/<(\/?)h2\b/g, "<$1h3")
+        .replace(/<(\/?)h1\b/g, "<$1h2");
+
 // El logo de la landing, enlazado a la portada. Va arriba del panel en
 // escritorio y al principio de la barra del lienzo en tableta y móvil, donde el
 // panel es una hoja inferior y su cabecera no se ve.
@@ -725,6 +737,13 @@ export function App() {
             Cookies
           </a>
         </footer>
+
+        {QUE_ES && (
+          <div
+            className="shell__about"
+            dangerouslySetInnerHTML={{ __html: QUE_ES }}
+          />
+        )}
       </aside>
 
       <main className="shell__stage-wrap">

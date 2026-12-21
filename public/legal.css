@@ -37,10 +37,25 @@ a {
 .todo strong {
   color: #8a5a12;
 }
-.back {
-  display: inline-block;
+/* Cabecera: la marca vuelve a la portada y el menú lleva a lo principal. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
   margin-bottom: 28px;
   font-size: 0.9rem;
+}
+.top__brand {
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
 }
 footer {
   margin-top: 56px;

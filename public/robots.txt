@@ -1,12 +1,16 @@
-# La portada es lo único que tiene sentido en un buscador.
+# Todo se puede rastrear salvo lo que no es una página para leer.
 User-agent: *
 Allow: /
 
-# El configurador y las previsualizaciones no son contenido: son la herramienta.
-# Cada previsualización lleva el diseño en el hash (que no llega al servidor),
-# así que para un rastreador todas serían la misma página repetida.
-Disallow: /app.html
+# /app.html (el configurador) SÍ se indexa: lleva su propio texto en el HTML y un
+# canonical único para todas sus variantes (?c=, ?sector=).
+# Las previsualizaciones no: cada una lleva el diseño en el hash (que no llega al
+# servidor), así que para un rastreador todas serían la misma página repetida.
+# og*.html son las plantillas de las imágenes para compartir.
+# Las demos de /trabajos/ no se bloquean aquí: llevan "noindex, follow", y el
+# rastreador tiene que poder entrar para leerlo.
 Disallow: /preview.html
 Disallow: /og.html
+Disallow: /og-trabajos.html
 
 Sitemap: https://maketa.es/sitemap.xml

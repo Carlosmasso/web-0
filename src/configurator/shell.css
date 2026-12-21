@@ -2659,3 +2659,90 @@ form > .modal__submit {
     bottom: -22px;
   }
 }
+
+/* ------------------------------------------------------------
+   QUÉ ES MAKETA
+   Texto fijo de app.html (fuera de #root, en el HTML inicial para
+   buscadores). En escritorio se lee bajo el configurador, bajando la
+   página. En el móvil el lienzo y la hoja son fijos y lo taparían, y
+   alargar el documento haría que Safari mostrase y escondiese su barra
+   (y con ella el alto `dvh` de la hoja): allí se oculta esta copia y
+   App.jsx pinta la misma al final de la hoja (`.shell__about`).
+   ------------------------------------------------------------ */
+
+.about,
+.shell__about {
+  color: var(--c-muted);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+.about {
+  border-top: 1px solid var(--c-hair);
+  padding: 56px 24px 72px;
+}
+.about__in {
+  max-width: 680px;
+  margin: 0 auto;
+}
+.about h1,
+.shell__about h2 {
+  color: var(--c-text);
+  font-size: 1.6rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin-bottom: 14px;
+}
+.about h2,
+.shell__about h3 {
+  color: var(--c-text);
+  font-size: 1.05rem;
+  margin: 28px 0 8px;
+}
+.about ol,
+.shell__about ol {
+  display: grid;
+  gap: 8px;
+  padding-left: 1.3em;
+}
+.about strong,
+.shell__about strong {
+  color: var(--c-text);
+}
+.about a,
+.shell__about a {
+  color: var(--c-accent);
+}
+.about__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--c-hair);
+  font-size: 0.85rem;
+}
+.about__links a {
+  color: var(--c-faint);
+}
+@media (hover: hover) {
+  .about__links a:hover {
+    color: var(--c-muted);
+  }
+}
+
+.shell__about {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .about {
+    display: none;
+  }
+  .shell__about {
+    display: block;
+    padding: 20px 16px 40px;
+    border-top: 1px solid var(--c-hair);
+  }
+  .shell__about h2 {
+    font-size: 1.3rem;
+  }
+}

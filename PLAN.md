@@ -6,7 +6,7 @@
 >
 > **Cómo se mantiene.** Al cerrar una tarea, se tacha y se anota qué se aprendió.
 > Cuando una decisión cambie, se corrige aquí mismo en vez de dejar dos
-> versiones dando vueltas. Última revisión: **26 de septiembre de 2026**.
+> versiones dando vueltas. Última revisión: **21 de diciembre de 2026**.
 
 ---
 
@@ -176,7 +176,8 @@ hechas a mano, más ambiciosas que lo que sale del configurador, para dar
 confianza y abrir público (estudios, fotógrafos, creativos, despachos). Son
 **ejemplos de negocios inventados** y se dicen así, nunca como clientes. Cada una
 es un HTML autónomo en `public/trabajos/<id>.html`, sin dependencias y con
-`noindex`, que la página enseña funcionando en miniatura (iframe escalado). Dentro
+`noindex, follow` (revisado en dic. 2026: ninguna llega a 300 palabras de texto
+propio y son negocios inventados con ciudades reales; no van al sitemap), que la página enseña funcionando en miniatura (iframe escalado). Dentro
 de cada demo, el botón de contacto explica que el negocio no existe y lleva a
 `/trabajos.html?quiero=<id>`, que abre "Quiero algo así": un lead a `/api/lead`
 con el campo `piece`. Salen de los cuatro lienzos de Design de Carlos:
@@ -478,3 +479,4 @@ correcto.
 | oct. 2026 | DESIGN.md (y `.impeccable/design.json`) al día con la landing nueva, fusionado con lo del configurador, que no cambia. Nueva idea central: **"El taller a la vista"** (la landing enseña cómo se hace la web: demo, plantillas, piezas). Reglas nuevas: interletrado mínimo −0,04 em y tope de 96 px en titulares, piezas solo en los márgenes, sombra solo para lo que es producto o responde a la mano, radios que crecen con el tamaño de la pieza. |
 | oct. 2026 | El configurador se acerca a la landing sin dejar de ser una mesa oscura: letra del sistema (Inter estaba declarada pero no se cargaba nunca), texto terciario a #8a8e9a para cumplir AA (antes 3,3–3,7:1), "Quiero esta web" y "Siguiente" con la flecha de la landing que avanza al pasar el ratón, títulos de paso a 720 y −0,02 em, el logo enlazado a la portada en la cabecera, y los radios sueltos (7, 8, 9, 11, 12 px) en tres escalones: 8 / 10 / 14. |
 | oct. 2026 | Webs a medida: página `/trabajos.html` (cuarta entrada de Vite, enlazada desde el menú y el precio de la landing) y las ocho piezas en `public/trabajos/`: **Rayos X** (arquitectura), **Mesa de trabajo** (diseño gráfico), **Analógica** (fotografía), **Retícula suiza** (asesoría), **Comanda** (restaurante), **Anatomía** (fisioterapia), **Cata** (vinoteca) y **Apuntes** (academia). `/api/lead` acepta `piece` para el asunto y la confirmación al cliente. |
+| dic. 2026 | SEO básico tras ver en Search Console 4 de 5 URLs "Detectada: actualmente sin indexar" y `/trabajos.html` sin página de referencia. **Cambia una decisión: `/app.html` se indexa** (fuera el `noindex` y el `Disallow` de `robots.txt`): título y descripción propios, `canonical` único para todas sus variantes (`?c=`, `?sector=`) y un texto fijo "Qué es Maketa" (h1, cómo se usa, para quién es) en el HTML inicial, fuera de `#root`. En escritorio se lee bajo el configurador; en el móvil se oculta esa copia y `App.jsx` la repite al final de la hoja, porque lienzo y hoja son fijos y alargar el documento haría bailar la barra de Safari. Menú con "Trabajos" (`/trabajos.html`) en portada, `/trabajos.html` (más "Inicio") y legales; pie con Inicio, Trabajos, Diseñar mi web y legales. Las demos enlazan "Volver a todos los trabajos" y tres afines. Descripciones de 140–160 caracteres y `alt` en todas las páginas. Sitemap con `<lastmod>` y solo tres URLs (portada, configurador, trabajos): legales y demos fuera, con `noindex, follow`. **Al cambiar el texto de una página, se actualiza su `<lastmod>` en `public/sitemap.xml`.** |

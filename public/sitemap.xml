@@ -1,30 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- A mano y a propósito: son cinco páginas estáticas. Si algún día hay una
-     página por sector, esto pasa a generarse en el build. -->
+<!-- A mano y a propósito: son tres páginas. Si algún día hay una página por
+     sector, esto pasa a generarse en el build.
+     Al cambiar el contenido de una página, pon su <lastmod> a la fecha del cambio
+     (AAAA-MM-DD). Solo cuando cambia lo que se lee, no por un retoque de estilo.
+     Fuera, a propósito: las páginas legales y las demos de /trabajos/ (llevan
+     "noindex, follow") y las variantes de /app.html con parámetros. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://maketa.es/</loc>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://maketa.es/app.html</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://maketa.es/trabajos.html</loc>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://maketa.es/aviso-legal.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  <url>
-    <loc>https://maketa.es/privacidad.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  <url>
-    <loc>https://maketa.es/cookies.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.2</priority>
   </url>
 </urlset>
