@@ -11,9 +11,9 @@
 // (`registry/presets.js`). El que no tenga entrada aquí se queda con
 // `DEFAULT_CONTENT`, que sigue siendo el ejemplo neutro de producto.
 //
-// Los nombres de negocio son los mismos que salen en los reels
-// (`video/datos/negocios.mjs`) a propósito: quien llega desde un vídeo
-// y encuentra la misma clínica reconoce el sitio.
+// Los nombres de negocio son los mismos que salían en los reels (el
+// subproyecto `video/`, retirado en dic. 2026; sigue en el historial de git):
+// quien llegue desde un vídeo y encuentre la misma clínica reconoce el sitio.
 //
 // SOBRE LAS FOTOS. Todas son de Pexels, enlazadas y recortadas por el propio
 // CDN, y todas tienen que ver con el sector: `picsum` devuelve una foto

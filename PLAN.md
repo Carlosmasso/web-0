@@ -224,6 +224,22 @@ con el campo `piece`. Salen de los cuatro lienzos de Design de Carlos:
   minutos según su largo) y "Pedir fechas" con calendario de llegada y salida y
   llavero de la suite. Sin precios ni cobro: es una petición. DM Serif Display y
   Hanken Grotesk, en local.
+- ~~Señal → Hollín, videógrafo (Gijón)~~ HECHO (dic. 2026). Pieza nueva, sin
+  lienzo de partida: señal con interferencias que se sintoniza (se puede saltar),
+  vídeo de presentación, vuelo por una ciudad de hormigón que sigue al scroll,
+  vídeos que cambian de canal con nieve, foto fija por series en un corredor y un
+  ojo que sigue al ratón en el contacto. Va como **videografía** para no competir
+  con Analógica. Su tarjeta de `/trabajos.html` lleva la etiqueta "Inmersiva"
+  (`.job__badge`). Se descartó una sección aparte: el cliente busca por su
+  negocio y las demás también son interactivas; con tres o cuatro así, un filtro. En el carrusel de la
+  portada va la segunda, como gancho; la destacada de `/trabajos.html` sigue
+  siendo Comanda, salvo que Señal la supere en `custom_live_opened` y
+  `custom_lead_sent`. Es la única con carpeta propia (`public/trabajos/senal/`, unos
+  10 MB: 110 fotogramas del vuelo y cinco vídeos de Pexels recortados y teñidos);
+  las fotos se enlazan de Pexels por URL. Barlow y Big Shoulders Stencil Display
+  se añadieron a mano a `fuentes.css`: Google ha renovado los archivos de
+  Bricolage Grotesque, Fraunces e IBM Plex Mono, y el próximo
+  `pnpm fuentes:trabajos` los cambiará.
 
 Una pieza nueva: su HTML en `public/trabajos/`, un `<article>` en
 `trabajos.html` con `data-piece`, `data-name` y `data-kind`, el
@@ -277,8 +293,8 @@ por sector en la portada (índice), una pieza destacada (Comanda; si se llega co
 una línea, tres etiquetas de lo que se puede tocar, "Verla en vivo" y "Quiero
 algo así" como enlace. Debajo, "¿Ninguna es lo tuyo?": el mismo formulario sin
 plantilla (`piece` "Sin plantilla", nota "Quiere una web a medida, sin
-plantilla de referencia"). Son diez piezas: también **Muestrario** (Estancia,
-interiorismo) y **Reloj de sol** (Casa Marea, suites). La página mide unos
+plantilla de referencia"). Son once piezas: también **Muestrario** (Estancia,
+interiorismo), **Reloj de sol** (Casa Marea, suites) y **Señal** (Hollín, videografía). La página mide unos
 6.300 px en escritorio, frente a ~10.000. "¿Ninguna es lo tuyo?" va dentro de
 la rejilla: a lo ancho si las piezas de la rejilla son pares; si son impares,
 ocupa el hueco junto a la última.
@@ -323,6 +339,13 @@ alguien te busque; no son el canal de captación inicial. Conviene tenerlo claro
 para no desanimarse en la semana tres.
 
 ### El sistema que ya existe
+
+> **Retirado (22 dic. 2026).** Carlos decide quitar, a priori, toda la parte de
+> vídeo: se borra el subproyecto `video/` (Remotion, ideas, reels, carruseles y
+> portadas). Lo que sigue describe cómo era, por si se recupera: el código está en
+> el historial de git antes de ese commit; los renders de `video/out/` no estaban
+> en git y se borraron. Las webs de ejemplo y sus clips de `/trabajos.html` no son
+> parte de esto y siguen.
 
 Cada pieza es una idea de `video/contenido/ideas.json` (30 reels y 29
 carruseles, no todos con las diapositivas escritas). Qué se publica y cuándo
@@ -481,3 +504,5 @@ correcto.
 | oct. 2026 | Webs a medida: página `/trabajos.html` (cuarta entrada de Vite, enlazada desde el menú y el precio de la landing) y las ocho piezas en `public/trabajos/`: **Rayos X** (arquitectura), **Mesa de trabajo** (diseño gráfico), **Analógica** (fotografía), **Retícula suiza** (asesoría), **Comanda** (restaurante), **Anatomía** (fisioterapia), **Cata** (vinoteca) y **Apuntes** (academia). `/api/lead` acepta `piece` para el asunto y la confirmación al cliente. |
 | dic. 2026 | SEO básico tras ver en Search Console 4 de 5 URLs "Detectada: actualmente sin indexar" y `/trabajos.html` sin página de referencia. **Cambia una decisión: `/app.html` se indexa** (fuera el `noindex` y el `Disallow` de `robots.txt`): título y descripción propios, `canonical` único para todas sus variantes (`?c=`, `?sector=`) y un texto fijo "Qué es Maketa" (h1, cómo se usa, para quién es) en el HTML inicial, fuera de `#root`. En escritorio se lee bajo el configurador; en el móvil se oculta esa copia y `App.jsx` la repite al final de la hoja, porque lienzo y hoja son fijos y alargar el documento haría bailar la barra de Safari. Menú con "Trabajos" (`/trabajos.html`) en portada, `/trabajos.html` (más "Inicio") y legales; pie con Inicio, Trabajos, Diseñar mi web y legales. Las demos enlazan "Volver a todos los trabajos" y tres afines. Descripciones de 140–160 caracteres y `alt` en todas las páginas. Sitemap con `<lastmod>` y solo tres URLs (portada, configurador, trabajos): legales y demos fuera, con `noindex, follow`. **Al cambiar el texto de una página, se actualiza su `<lastmod>` en `public/sitemap.xml`.** |
 | dic. 2026 | Botones: los principales de la landing vuelven a rellenarse de azul al pasar el ratón, solo con ratón (`hover: hover`), para que no se quede pegado en el móvil. **Borde "aurora"** (borde entero en azules que giran despacio, con halo; `.btn--luz` en `landing.css`) solo en el botón del hero y en los del cierre (portada y `/trabajos.html`), que nunca se ven a la vez con otro; en el resto se descartó porque un brillo repetido deja de señalar. Se probaron antes una luz que recorría el borde y otras tres variantes: obligaban a seguir una línea con la vista. En el configurador, "Quiero esta web" se enciende igual tras **4 cambios** de diseño o contenido en la visita (`CAMBIOS_PARA_AURORA` en `App.jsx`). Medir con `cta_highlighted` y con `aurora` en `contact_opened`: si los que piden la web con el botón encendido no suben, se quita. Arreglado de paso: la demo "Pruébalo aquí" se quedaba en blanco al cambiar de negocio desde `8dd2aea` (la variable `fill` de "Volver arriba" pisaba la función de la demo). |
+| dic. 2026 | Undécima web a medida: **Señal** (Hollín, videografía, Gijón), en `public/trabajos/senal.html` con su carpeta de vídeos y fotogramas. En la portada, en `/trabajos.html` y enlazada desde Analógica y Mesa de trabajo. |
+| dic. 2026 | **Fuera `video/`** (Remotion: reels, carruseles, portadas, `ideas.json`), a priori de forma temporal: recuperable desde git; los renders de `video/out/` se borraron. El test de iconos deja de mirar las secciones de los reels. El eslogan de la web pasa a **"Imagina tu web. Yo la construyo."** (hero, `<title>`, `og:title`, `og.png` regenerada); los reels decían "Diséñala tú. Yo la construyo." y no se tocaron. |

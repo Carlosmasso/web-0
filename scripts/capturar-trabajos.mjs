@@ -94,6 +94,17 @@ const GUIONES = {
   // El día pasa solo al entrar: de media mañana a la noche, sin tocar nada.
   'reloj-de-sol': async (p) => {
     await p.wait(9400)
+  },
+  // El vuelo por la ciudad sigue al scroll: se baja a tramos y se acaba en los vídeos.
+  senal: async (p) => {
+    await p.wait(900); await p.scrollTo('#inicio', 0)
+    for (const f of [0.3, 0.62, 0.92]) {
+      await p.wait(1000)
+      await p.run(`(() => { const s = document.querySelector('#inicio'); scrollTo({ top: s.offsetTop + (s.offsetHeight - innerHeight * 2) * ${f}, behavior: 'smooth' }) })()`)
+    }
+    await p.wait(1000); await p.scrollTo('#video', 0)
+    await p.wait(1500); await p.click('#tiras button', 1)
+    await p.wait(1500)
   }
 }
 

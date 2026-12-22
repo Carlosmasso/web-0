@@ -1,6 +1,6 @@
 ---
 name: Maketa
-description: Diséñala tú. Yo la construyo.
+description: Imagina tu web. Yo la construyo.
 colors:
   azul-tinta: "#3b53d6"
   azul-velo: "#eef1ff"
@@ -241,7 +241,7 @@ cuerpo amplio y calmado.
 - **Label** (700, 13 px, 0,14 em, mayúsculas): rótulos en azul tinta, como "PRUÉBALO AQUÍ".
 
 **The Letter Voice Rule.** Los titulares se escriben como frases de una
-persona ("Diseña tu web tú mismo. Yo la construyo."), en caja de oración,
+persona ("Imagina tu web. Yo la construyo."), en caja de oración,
 nunca en mayúsculas de cartel.
 
 **The Tracking Floor Rule.** Ningún titular baja de −0,04 em ni pasa de 96 px:

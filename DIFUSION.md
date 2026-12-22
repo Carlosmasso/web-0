@@ -17,8 +17,8 @@
 | **Nada de audios de moda ni bailes.** | El activo es un producto que se transforma en directo. Los vídeos salen mudos y el sonido se elige en la app, al ritmo de 120 bpm. |
 | **El primer cliente no va a venir de Instagram.** | Las redes montan el escaparate. En este mes pesan más las dos o tres webs reales (PLAN, Bloqueos) que el número de seguidores. |
 
-La voz pública es la de la landing, **en primera persona**: "Diseña tu web tú
-mismo. Yo la construyo." Detrás hay una persona y no una empresa, y eso es lo
+La voz pública es la de la landing, **en primera persona**: "Imagina tu web.
+Yo la construyo." Detrás hay una persona y no una empresa, y eso es lo
 que la distingue de Wix.
 
 ---
@@ -131,7 +131,7 @@ de Instagram tapa esa franja.
 Nombre:   Maketa · Webs para negocios
 Usuario:  @maketa.es
 
-Diseña tu web tú mismo. Yo la construyo.
+Imagina tu web. Yo la construyo.
 Con tus textos, en vivo, gratis y sin registro.
 Para negocios y profesionales · Madrid
 👇 Diseña la tuya
@@ -150,8 +150,8 @@ maketa.es
   un educativo "Cómo funciona en 3 pasos" (diseñas, me lo pides, te la
   entrego) y, en cuanto exista, el primer caso real.
 
-**TikTok:** la misma bio, recortada a 80 caracteres ("Diseña tu web tú mismo.
-Yo la construyo. Pruébala en maketa.es"). Puede que TikTok no deje poner
+**TikTok:** la misma bio, recortada a 80 caracteres ("Imagina tu web. Yo la
+construyo. Pruébala en maketa.es"). Puede que TikTok no deje poner
 enlace clicable en la bio hasta tener cierto número de seguidores. Mientras
 tanto, `maketa.es` va escrito en la bio y en el cierre de cada vídeo.
 

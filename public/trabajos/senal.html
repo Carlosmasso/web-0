@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hollín · Videografía en Gijón — web de ejemplo</title>
+<meta name="description" content="Hollín, videógrafo inventado en Gijón: web de ejemplo hecha a mano por Maketa, con una señal que se sintoniza y un vuelo por una ciudad de hormigón.">
+<link rel="canonical" href="https://maketa.es/trabajos/senal.html">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#0e0a08">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230e0a08'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23e8401f'/%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://images.pexels.com">
+<link rel="stylesheet" href="/trabajos/fuentes/fuentes.css" data-fuentes="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Big+Shoulders+Stencil+Display:wght@700;900&display=swap">
+<!--
+  Señal · plantilla a medida de Maketa (videógrafo ficticio).
+  Un solo archivo, sin dependencias; los vídeos y los fotogramas del vuelo van en
+  /trabajos/senal/ porque no caben aquí.
+    1. Una señal con interferencias se sintoniza hasta revelar el nombre (se puede saltar).
+    2. Vídeo de presentación a pantalla completa.
+    3. Al bajar, vuelo por una ciudad de hormigón: 110 fotogramas que siguen al scroll.
+    4. Vídeos que se encienden como un televisor viejo, con nieve al cambiar de canal.
+    5. Foto fija por series, en un corredor infinito dibujado en canvas.
+    6. Contacto con un ojo que sigue al ratón y formulario de proyecto.
+    7. Sonido ambiente opcional, generado en el navegador (empieza apagado).
+-->
+<style>
+:root {
+  color-scheme: dark;
+  --fondo: #0e0a08;      /* hollín */
+  --rojo: #e8401f;       /* sol, avisos */
+  --arena: #eaddca;      /* hueso */
+  --arena-2: #b9a087;    /* polvo */
+  --lado: max(4vw, 20px);
+  --cartel: "Big Shoulders Stencil Display", Impact, "Arial Narrow", sans-serif;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--fondo); color: var(--arena); font: 400 17px/1.55 Barlow, "Helvetica Neue", Arial, sans-serif; overflow-x: clip; }
+h1, h2, p { margin: 0; }
+h2 { font: 700 clamp(36px, 4.4vw, 58px)/1 var(--cartel); text-transform: uppercase; }
+a { color: inherit; text-underline-offset: .25em; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { opacity: .35; cursor: default; }
+:focus-visible { outline: 2px solid var(--arena); outline-offset: 4px; }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Menú flotante */
+#menu { position: fixed; z-index: 5; top: 16px; left: 50%; transform: translateX(-50%); display: flex; padding: 4px; border-radius: 3px; background: #0e0a08c7; }
+#menu a, #menu button { display: grid; place-items: center; min-height: 44px; padding: 0 clamp(14px, 2vw, 22px); text-decoration: none; font-weight: 500; white-space: nowrap; }
+#menu a:hover, #menu button:hover { background: #eaddca1f; }
+#menu a[aria-current] { background: var(--rojo); color: #140805; }
+
+#menu #sonido { width: 48px; padding: 0; }
+#sonido .ondas, #sonido[aria-pressed=true] .mudo { display: none; }
+#sonido[aria-pressed=true] .ondas { display: inline; }
+#sonido[aria-pressed=true] { background: var(--arena); color: #140805; }
+
+/* Entrada: una señal que se sintoniza. Si algo falla, se quita sola */
+#senal { position: fixed; inset: 0; z-index: 10; overflow: hidden; display: grid; place-items: center; background: #0a0605; cursor: pointer; animation: quitar 0s 6s forwards; }
+#senal canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+#senal p { position: relative; opacity: 0; white-space: nowrap; font: 900 min(60svh, calc(178vw / var(--nombre, 6)))/.8 var(--cartel); text-transform: uppercase; text-shadow: -.025em 0 #e8401fcc, .025em 0 #6d8f8a99; }
+#senal button { position: absolute; right: var(--lado); bottom: clamp(20px, 4svh, 40px); min-height: 48px; padding: 0 22px; border-radius: 3px; background: #0e0a08c7; font-weight: 500; }
+#senal button:hover { background: var(--arena); color: #140805; }
+#senal.fuera { pointer-events: none; opacity: 0; clip-path: inset(49% 0); transition: clip-path .32s cubic-bezier(.7, 0, .9, .4), opacity .1s .32s; }
+@keyframes quitar { to { visibility: hidden; } }
+
+/* Presentación: el trabajo antes que los efectos */
+#presentacion { position: relative; z-index: 1; height: 100vh; height: 100svh; min-height: 440px; overflow: hidden; display: flex; align-items: flex-end; background: #0a0605; }
+#presentacion video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#presentacion::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#0e0a0880, #0e0a0800 22% 48%, #0e0a08e6); }
+#presentacion .pie { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
+#presentacion h1 { flex: 0 0 100%; margin: 0; font: 900 min(34svh, calc(150vw / var(--nombre, 6)))/.8 var(--cartel); text-transform: uppercase; white-space: nowrap; }
+#presentacion p { font-size: clamp(20px, 2vw, 28px); font-weight: 500; }
+
+/* Portada: cielo, sol y nombre; delante, la ciudad (fotogramas con cielo transparente).
+   El guion actualiza --p (avance del vuelo, 0 a 1) y --mx / --my (ratón). */
+#inicio { height: 420vh; height: 420svh; margin-bottom: -100vh; margin-bottom: -100svh; --p: 0; --mx: 0; --my: 0; }
+.escena { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 440px; overflow: hidden; background: linear-gradient(#17100d, #4a352a 34%, #8a6147 52%); }
+.escena > * { position: absolute; will-change: transform; }
+.escena canvas { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sol { border-radius: 50%; aspect-ratio: 1; background: var(--rojo); }
+.sol::before { content: ""; position: absolute; inset: -60%; border-radius: 50%; background: radial-gradient(closest-side, #e8401f80 45%, #e8401f1f 72%, #e8401f00); }
+.escena .sol { --d: min(56svh, 84vw); width: var(--d); left: calc(50% - var(--d) / 2); top: calc(43svh - var(--d) / 2); transform: translate(calc(var(--mx) * 8px), calc(var(--my) * 5px)) scale(calc(1 + var(--p) * .25)); }
+.escena .nombre { left: 0; right: 0; bottom: 53%; text-align: center; white-space: nowrap; font: 900 min(54svh, calc(205vw / var(--nombre, 6)))/.76 var(--cartel); text-transform: uppercase; color: var(--arena); transform-origin: 50% 100%; transform: translate(calc(var(--mx) * -8px), calc(9% + var(--my) * -5px)) scale(calc(1 - var(--p) * .3)); opacity: calc(3.6 - var(--p) * 5); }
+#ciudad { transform: translate(calc(var(--mx) * -10px), calc(var(--my) * -6px)) scale(1.03); }
+.escena .baja { z-index: 1; left: 0; right: 0; bottom: clamp(28px, 6svh, 64px); text-align: center; font-size: clamp(20px, 2vw, 28px); font-weight: 500; opacity: calc(1 - var(--p) * 9); text-shadow: 0 0 18px #0e0a08, 0 0 6px #0e0a08; }
+.negro { inset: 0; background: var(--fondo); opacity: calc((var(--p) - .9) * 10); }
+
+/* Grano de película sobre toda la web */
+#grano { position: fixed; inset: -100px; z-index: 4; pointer-events: none; opacity: .09; animation: grano .7s steps(1) infinite; }
+@keyframes grano { 0% { transform: translate(0, 0); } 20% { transform: translate(-60px, 40px); } 40% { transform: translate(50px, -70px); } 60% { transform: translate(-30px, -50px); } 80% { transform: translate(70px, 60px); } }
+
+/* Galerías a pantalla completa */
+.galeria, #contacto { position: relative; z-index: 1; overflow: hidden; background: var(--fondo); }
+.galeria { height: 100vh; height: 100svh; min-height: 560px; display: flex; flex-direction: column; }
+.galeria h2 { position: relative; z-index: 2; padding: 84px var(--lado) 0; }
+.cabeza { position: relative; z-index: 2; display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 2px 28px; padding: 84px var(--lado) 0; pointer-events: none; }
+.cabeza h2 { padding: 0; }
+.cabeza > * { pointer-events: auto; }
+#series { display: flex; gap: 6px; justify-self: end; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+#series::-webkit-scrollbar { display: none; }
+#series button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 3px; background: #0e0a08b3; font-weight: 500; }
+#series button:hover { background: #4a2a1f; }
+#series [aria-pressed=true] { background: var(--arena); color: #140805; }
+#frase { grid-column: 1 / -1; justify-self: end; font-size: 20px; text-shadow: 0 0 12px #0e0a08, 0 0 4px #0e0a08; }
+#frase:empty { display: none; }
+.carrusel { position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.carrusel::-webkit-scrollbar { display: none; }
+.carrusel figure { flex: none; margin: 0; scroll-snap-align: center; }
+.pie { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 0 var(--lado) clamp(20px, 4svh, 40px); pointer-events: none; }
+.pie > * { pointer-events: auto; }
+.pie .titulo { flex: 1; pointer-events: none; font: 900 min(28svh, 17vw, calc(150vw / var(--letras, 6)))/.86 var(--cartel); text-transform: uppercase; white-space: nowrap; }
+.pie .titulo { text-shadow: 0 0 .06em #0e0a08d9, 0 0 .4em #0e0a08cc; }
+.titulo span { display: inline-block; white-space: pre; animation: letra .42s steps(5) backwards; animation-delay: calc(var(--i) * 28ms); }
+@keyframes letra { 0% { opacity: 0; transform: translate(-.25em, 0) skewX(30deg); color: var(--rojo); } 45% { opacity: 1; transform: translate(.08em, 0) skewX(-14deg); color: var(--rojo); } }
+.cuenta { margin-right: 8px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pie [data-paso], .barra button { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 3px; background: #eaddca2e; }
+.pie [data-paso]:hover, .barra button:hover { background: var(--rojo); color: #140805; }
+
+/* Fotos: un corredor infinito. Cada foto cuelga a su distancia y tú avanzas */
+#fotografia .titulo { margin-top: -.5em; }
+#corredor { position: absolute; inset: 0; width: 100%; height: 100%; }
+#fotos { --h: min(58svh, 780px); isolation: isolate; flex: 1; cursor: grab; }
+#fotos figure { position: relative; width: 100%; height: 100%; display: grid; place-items: center; pointer-events: none; }
+#fotos button { --w: min(84vw, calc(var(--h) * var(--r))); position: relative; width: var(--w); aspect-ratio: var(--r); cursor: zoom-in; pointer-events: auto; will-change: transform, opacity; box-shadow: 0 0 0 1px #eaddca26, 0 0 90px #e8401f26; }
+#fotos img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+#fotos button::after { content: ""; position: absolute; inset: 0; background: #1c0f0b; opacity: var(--niebla, 0); }
+#fotos.arrastrando { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+#fotos.arrastrando button { pointer-events: none; }
+/* Marcas de encuadre en las esquinas de la foto activa */
+#fotos button::before { content: ""; position: absolute; z-index: 1; inset: -14px; pointer-events: none; opacity: 0; --l: linear-gradient(var(--rojo) 0 0); background: var(--l) 0 0/34px 3px, var(--l) 0 0/3px 34px, var(--l) 100% 0/34px 3px, var(--l) 100% 0/3px 34px, var(--l) 0 100%/34px 3px, var(--l) 0 100%/3px 34px, var(--l) 100% 100%/34px 3px, var(--l) 100% 100%/3px 34px; background-repeat: no-repeat; transition: opacity .2s, inset .35s; }
+#fotos .activa button::before { opacity: 1; }
+#fotos figure:not(.activa) button::before { inset: -44px; }
+/* Interferencia al llegar a una foto */
+#fotos .corte { opacity: 0; filter: saturate(2.5) contrast(1.3) hue-rotate(-18deg); }
+#fotos .activa .corte { animation: corte .5s steps(1); }
+@keyframes corte {
+  0% { opacity: 1; clip-path: inset(8% 0 78% 0); transform: translateX(-5%); }
+  18% { opacity: 1; clip-path: inset(54% 0 22% 0); transform: translateX(6%); }
+  36% { opacity: 1; clip-path: inset(30% 0 61% 0); transform: translateX(-3%); }
+  54% { opacity: 1; clip-path: inset(72% 0 6% 0); transform: translateX(4%); }
+  72% { opacity: 1; clip-path: inset(18% 0 70% 0); transform: translateX(-2%); }
+  90%, 100% { opacity: 0; }
+}
+
+/* Vídeos: cada uno llena la pantalla, como una emisión.
+   Se enciende como un televisor viejo: una raya que se abre (--q) */
+#video { --q: 1; justify-content: space-between; background: #0a0605; clip-path: inset(calc((1 - var(--q)) * 49%) calc((1 - var(--q)) * 9%)); }
+#videos { position: absolute; inset: 0; }
+#videos figure { width: 100%; height: 100%; overflow: hidden; }
+#videos video { display: block; width: 100%; height: 100%; object-fit: cover; }
+#video::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px, #00000047 2px 4px), radial-gradient(120% 110% at 50% 50%, #0000 55%, #000000b3), linear-gradient(#0e0a08b3, #0e0a0800 30% 50%, #0e0a08e6); }
+#nieve { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; opacity: 0; pointer-events: none; }
+#video .pie { flex-wrap: wrap; gap: 14px 16px; }
+#video .titulo { flex: 0 0 100%; font-size: min(40svh, 26vw, calc(190vw / var(--letras, 6))); }
+#ver, #ver-presentacion { flex: none; display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px 0 20px; border-radius: 3px; background: var(--rojo); color: #140805; font-weight: 600; }
+#ver:hover, #ver-presentacion:hover { background: #ff6340; }
+#ver svg, #ver-presentacion svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+#tiras { display: flex; gap: 10px; margin-left: auto; }
+#tiras button { width: clamp(76px, 10vw, 148px); aspect-ratio: 16/9; overflow: hidden; opacity: .55; }
+#tiras button:hover, #tiras [aria-current] { opacity: 1; }
+#tiras [aria-current] { box-shadow: 0 0 0 3px var(--rojo); }
+#tiras img, #tiras video { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Contacto: el sol era un ojo */
+#contacto { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; padding: clamp(84px, 11vw, 130px) var(--lado) 12px; background: linear-gradient(#0e0a08, #2a1712 60%, #4a1d12); }
+#contacto > :not(#ojo) { position: relative; }
+#contacto h2 { max-width: 5em; font-size: min(21svh, 20vw); font-weight: 900; line-height: .94; }
+#ojo { position: absolute; --d: min(84svh, 96vw); width: var(--d); height: var(--d); right: calc(var(--d) * -.08); bottom: calc(var(--d) * -.1); border-radius: 50%; overflow: hidden; background: radial-gradient(circle, #ff6a3a, var(--rojo) 55%, #a3240e); }
+.iris { position: absolute; inset: 24%; border-radius: 50%; background: repeating-conic-gradient(#2a0d07 0 2deg, #6b1a0c 2deg 5deg); transform: translate(calc(var(--ox, 0) * 34%), calc(var(--oy, 0) * 34%)); transition: transform .18s ease-out; }
+.pupila { position: absolute; inset: 27%; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #eaddca 0 7%, #0a0605 8%); }
+#ojo i { position: absolute; left: -25%; right: -25%; height: 66%; border-radius: 0 0 50% 50% / 0 0 45% 45%; background: #1d100c; animation: parpado 7s infinite; }
+#ojo i:nth-of-type(1) { --a: -66%; top: 0; transform: translateY(-66%); }
+#ojo i:nth-of-type(2) { --a: 80%; bottom: 0; border-radius: 50% 50% 0 0 / 45% 45% 0 0; transform: translateY(80%); }
+@keyframes parpado { 0%, 91%, 97%, 100% { transform: translateY(var(--a)); } 94% { transform: translateY(0); } }
+#contacto #hago { margin-top: clamp(18px, 3.5svh, 36px); font-size: 20px; }
+#contar { align-self: flex-start; min-height: 60px; margin: 14px 0; padding: 0 28px; border-radius: 3px; background: var(--arena); color: #140805; font-size: 21px; font-weight: 600; }
+#contar:hover { background: #fff6e8; }
+#contacto > p { align-self: flex-start; max-width: 46ch; padding: 6px 14px; background: #0e0a08; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: auto; padding-top: 48px; font-size: 15px; }
+.foot > * { padding: 10px 14px; background: #0e0a08; }
+
+/* Cuéntame tu proyecto */
+.caja { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; border: 0; border-top: 6px solid var(--rojo); padding: 24px clamp(18px, 4vw, 32px) 28px; background: #1d100c; color: var(--arena); }
+.caja::backdrop { background: #0a0605d9; }
+#proyecto form { display: grid; }
+#proyecto .arriba h2 { font-size: clamp(30px, 6vw, 42px); }
+#cerrar-proyecto { flex: none; width: 48px; height: 48px; display: grid; place-items: center; }
+#proyecto fieldset { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+#proyecto legend, #proyecto form > label { padding: 0; margin: 18px 0 6px; font-weight: 500; }
+#proyecto legend { margin-top: 0; }
+#proyecto input[type=radio] { position: absolute; opacity: 0; }
+#proyecto fieldset label { position: relative; cursor: pointer; }
+#proyecto fieldset span { display: grid; place-items: center; min-height: 48px; padding: 0 18px; border-radius: 3px; background: #eaddca1f; }
+#proyecto :checked + span { background: var(--arena); color: #140805; font-weight: 600; }
+#proyecto :focus-visible + span { outline: 2px solid var(--arena); outline-offset: 3px; }
+#proyecto textarea, #proyecto input:not([type=radio]) { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid #cdb59b80; border-radius: 3px; background: #0a0605; color: inherit; font: inherit; resize: vertical; }
+#proyecto ::placeholder { color: var(--arena-2); opacity: 1; }
+.botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.botones > * { display: grid; place-items: center; min-height: 52px; padding: 0 22px; border-radius: 3px; background: #eaddca2e; font-weight: 600; text-decoration: none; }
+.botones .rojo { background: var(--rojo); color: #140805; }
+.botones .rojo:hover { background: #ff6340; }
+
+/* Pieza ampliada */
+#visor { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 0; background: #0a0605; color: var(--arena); }
+#visor[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.lienzo { min-height: 0; }
+.lienzo > * { display: block; width: 100%; height: 100%; object-fit: contain; }
+.barra { display: flex; align-items: center; gap: 8px; padding: 12px var(--lado); }
+.barra p { flex: 1; font-weight: 500; }
+.barra a { display: inline-block; margin-left: 14px; font-weight: 400; font-size: 15px; color: var(--arena-2); }
+#visor.sola [data-paso] { display: none; }
+body:has(dialog[open]) { overflow: hidden; }
+
+/* Aviso de web de ejemplo y cinta de Maketa */
+.demo h2 { font-size: clamp(30px, 6vw, 42px); text-wrap: balance; }
+.demo p { margin-top: 14px; }
+.maketa { position: fixed; left: 16px; top: 16px; z-index: 5; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 6px 0; padding: 0 16px; border-radius: 3px; background: var(--arena); color: #140805; font-size: 14px; text-decoration: none; transition: background .25s ease; }
+.maketa:hover { background: #ff6340; }
+.is-embedded .maketa { display: none !important; }
+/* Donde no cabe junto al menú, la cinta baja y las secciones le dejan sitio */
+@media (max-width: 900px) {
+  .maketa { top: auto; bottom: 16px; margin: 0; }
+  .pie { padding-bottom: 72px; }
+  .escena .baja { bottom: 76px; }
+  .foot { padding-bottom: 60px; }
+}
+
+@media (max-width: 760px) {
+  #menu a { padding: 0 12px; }
+  #menu #sonido { width: 44px; }
+  .cabeza { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  #series, #frase { justify-self: start; }
+  #series { margin: 0 calc(var(--lado) * -1); padding: 0 var(--lado); max-width: none; width: 100vw; }
+  #frase { font-size: 17px; line-height: 1.35; }
+}
+@media (max-width: 600px) {
+  #fotografia .pie { flex-wrap: wrap; }
+  #fotografia .titulo { flex: 0 0 100%; margin-top: -.5em; font-size: min(28vw, calc(165vw / var(--letras, 6))); }
+  #fotografia .cuenta { margin-right: auto; }
+  #fotos { --h: 46svh; }
+  #tiras { gap: 8px; }
+  #tiras button { width: 52px; height: 52px; aspect-ratio: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+  #inicio { height: 200svh; }
+}
+
+[hidden] { display: none !important; }
+.arriba { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.arriba h2 { font-size: 30px; }
+</style>
+</head>
+<body>
+
+<div id="senal" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <p>Hollín</p>
+  <button type="button">Saltar</button>
+</div>
+<script>try { if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.getElementById("senal").hidden = false; } catch {}</script>
+
+<nav id="menu" aria-label="Principal">
+  <a href="#video">Vídeo</a>
+  <a href="#fotografia">Foto fija</a>
+  <a href="#contacto">Contacto</a>
+  <button type="button" id="sonido" aria-pressed="false" aria-label="Sonido ambiente" title="Sonido ambiente"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="ondas" d="M15.5 9a4.2 4.2 0 0 1 0 6m2.5-8.5a7.8 7.8 0 0 1 0 11"/><path class="mudo" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+</nav>
+
+<main>
+  <section id="presentacion" aria-label="Vídeo de presentación">
+    <video muted loop playsinline preload="auto"></video>
+    <div class="pie">
+      <h1>Hollín</h1>
+      <p>Videografía en Gijón</p>
+      <button type="button" id="ver-presentacion"><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg>Ver presentación</button>
+    </div>
+  </section>
+
+  <section id="inicio">
+    <div class="escena">
+      <div class="sol"></div>
+      <p class="nombre" aria-hidden="true">Hollín</p>
+      <canvas id="ciudad" role="img" aria-label="Ciudad de hormigón entre polvo, con un sol rojo al fondo"></canvas>
+      <canvas id="arena" aria-hidden="true"></canvas>
+      <p class="baja">Baja para entrar</p>
+      <div class="negro"></div>
+    </div>
+  </section>
+
+  <section id="video" class="galeria" aria-labelledby="t-videos">
+    <h2 id="t-videos">Vídeo</h2>
+    <div class="carrusel" id="videos" tabindex="0" role="group" aria-label="Carrusel de vídeos"></div>
+    <canvas id="nieve" width="320" height="180" aria-hidden="true"></canvas>
+    <div class="pie">
+      <p class="titulo" aria-hidden="true"></p><span class="oculto" aria-live="polite"></span>
+      <button type="button" id="ver"><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg>Ver vídeo</button>
+      <div id="tiras"></div>
+    </div>
+  </section>
+
+  <section id="fotografia" class="galeria" aria-labelledby="t-fotos">
+    <canvas id="corredor" aria-hidden="true"></canvas>
+    <div class="cabeza">
+      <h2 id="t-fotos">Foto fija</h2>
+      <div id="series" role="group" aria-label="Series"></div>
+      <p id="frase"></p>
+    </div>
+    <div class="carrusel" id="fotos" tabindex="0" role="group" aria-label="Carrusel de fotos"></div>
+    <div class="pie">
+      <p class="titulo" aria-hidden="true"></p><span class="oculto" aria-live="polite"></span>
+      <span class="cuenta"></span>
+      <button type="button" data-paso="-1" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+      <button type="button" data-paso="1" aria-label="Foto siguiente"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+    </div>
+  </section>
+
+  <section id="contacto">
+    <div id="ojo" aria-hidden="true"><div class="iris"><div class="pupila"></div></div><i></i><i></i></div>
+    <h2>Da señales de vida</h2>
+    <p id="hago">Grabo y monto videoclips, anuncios y documentales. Trabajo en Gijón y donde haga falta.</p>
+    <button type="button" id="contar">Cuéntame tu proyecto</button>
+    <p>Dime qué quieres contar y te respondo con una idea y un plan de rodaje.</p>
+    <footer class="foot">
+      <span>© 2026 Hollín · Gijón</span>
+      <a href="/trabajos.html" target="_top">Videógrafo ficticio · web de ejemplo de Maketa</a>
+      <a href="https://www.pexels.com/" target="_top">Fotos y vídeos de Pexels</a>
+      <a href="#presentacion">Volver arriba ↑</a>
+      <nav aria-label="Más trabajos" style="flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px 20px">
+        <a href="/trabajos.html" target="_top">← Volver a todos los trabajos</a>
+        <a href="/trabajos/analogica.html" target="_top">Analógica · fotografía</a>
+        <a href="/trabajos/mesa-de-trabajo.html" target="_top">Mesa de trabajo · diseño gráfico</a>
+        <a href="/trabajos/rayos-x.html" target="_top">Rayos X · arquitectura</a>
+      </nav>
+    </footer>
+  </section>
+</main>
+
+<dialog id="visor" aria-label="Pieza ampliada">
+  <div class="lienzo"></div>
+  <div class="barra">
+    <p></p>
+    <button type="button" data-paso="-1" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+    <button type="button" data-paso="1" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+    <button type="button" id="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>
+</dialog>
+
+<dialog id="proyecto" class="caja" aria-labelledby="t-proyecto">
+  <form>
+    <div class="arriba">
+      <h2 id="t-proyecto">Cuéntame tu proyecto</h2>
+      <button type="button" id="cerrar-proyecto" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <fieldset>
+      <legend>Qué necesitas</legend>
+      <label><input type="radio" name="tipo" value="Videoclip" checked><span>Videoclip</span></label>
+      <label><input type="radio" name="tipo" value="Anuncio"><span>Anuncio</span></label>
+      <label><input type="radio" name="tipo" value="Documental"><span>Documental</span></label>
+      <label><input type="radio" name="tipo" value="Otra cosa"><span>Otra cosa</span></label>
+    </fieldset>
+    <label for="p-mensaje">Tu idea</label>
+    <textarea id="p-mensaje" name="mensaje" rows="5" required placeholder="Qué quieres contar, dónde y para qué lo vas a usar"></textarea>
+    <label for="p-fecha">Para cuándo (opcional)</label>
+    <input id="p-fecha" name="fecha" maxlength="80">
+    <div class="botones"><button type="submit" class="rojo">Enviar</button></div>
+  </form>
+</dialog>
+
+<div id="grano" aria-hidden="true"></div>
+
+<a class="maketa" href="/trabajos.html" target="_top">Web de ejemplo · <strong>Maketa</strong></a>
+
+<dialog class="caja demo" data-demo-note aria-labelledby="demo-title">
+  <form method="dialog">
+    <h2 id="demo-title">Hollín no existe. Tu productora, sí.</h2>
+    <p>Este videógrafo es inventado: la web la he hecho para enseñar lo que se puede construir a mano. En la tuya irían tus vídeos, y cada proyecto te llegaría con lo que necesita, listo para contestar.</p>
+    <div class="botones">
+      <a class="rojo" href="/trabajos.html?quiero=senal#senal" target="_top">Quiero una web así</a>
+      <button value="close">Seguir mirando</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  // Dentro de un iframe no se enseña la cinta ni se mide.
+  let embebida = false;
+  try { embebida = window.self !== window.top; } catch { embebida = true; }
+  if (embebida) document.documentElement.classList.add('is-embedded');
+  else document.head.append(Object.assign(document.createElement('script'), { defer: true, src: '/_vercel/insights/script.js' }));
+
+  // Fotos de Pexels, enlazadas por URL. Los vídeos (Pexels, recortados y teñidos) y los
+  // fotogramas del vuelo están en /trabajos/senal/.
+  const CARPETA = '/trabajos/senal/';
+  const PX = id => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1400`;
+  const FOTOGRAMAS = 110;
+  const SERIES = [
+    { id: 'tierra', titulo: 'Bajo tierra', frase: 'Lo que la ciudad esconde al bajar las escaleras.' },
+    { id: 'aire', titulo: 'Aire', frase: 'Retratos de un cielo que ya no se respira.' },
+    { id: 'hormigon', titulo: 'Hormigón', frase: 'Edificios que ocupan todo el horizonte.' },
+    { id: 'miran', titulo: 'Nos miran', frase: 'Alguien vigila. Casi nunca sabes quién.' }
+  ];
+  const FOTOS = [
+    { id: 12932435, titulo: 'Subsuelo', serie: 'tierra', ancho: 2000, alto: 1333, alt: 'Silueta al fondo de un pasadizo naranja', autor: 'Atlantic Ambience' },
+    { id: 10068873, titulo: 'Filtro', serie: 'aire', ancho: 1333, alto: 2000, alt: 'Persona con máscara de gas y chubasquero rojos', autor: 'Fernando Cortés' },
+    { id: 6710686, titulo: 'Último sol', serie: 'aire', ancho: 2000, alto: 1333, alt: 'Sol sobre una ciudad cubierta de bruma naranja', autor: 'Quang Nguyen Vinh' },
+    { id: 5688587, titulo: 'Funcionario', serie: 'aire', ancho: 1335, alto: 2000, alt: 'Hombre de traje con máscara de gas en un campo seco', autor: 'Erik Mclean' },
+    { id: 27660060, titulo: 'Túnel', serie: 'tierra', ancho: 2000, alto: 1333, alt: 'Dos siluetas dentro de un túnel circular de hormigón', autor: 'Alejandro De Roa' },
+    { id: 17993456, titulo: 'Turno', serie: 'tierra', ancho: 1333, alto: 2000, alt: 'Siluetas caminando por un corredor en sombra', autor: 'Alina Chernii' },
+    { id: 25391056, titulo: 'Testigo', serie: 'miran', ancho: 2000, alto: 1500, alt: 'Cámara de vigilancia y su sombra en un muro', autor: 'Atypeek Dgn' },
+    { id: 40708600, titulo: 'Muros', serie: 'hormigon', ancho: 2000, alto: 1500, alt: 'Bloques brutalistas de hormigón contra las nubes', autor: 'Giovanni Migliorini' },
+    { id: 14213354, titulo: 'Salida', serie: 'tierra', ancho: 2000, alto: 1335, alt: 'Siluetas subiendo las escaleras del metro', autor: 'Soner Arkan' },
+    { id: 30511193, titulo: 'Excavación', serie: 'tierra', ancho: 1333, alto: 2000, alt: 'Dos siluetas al fondo de un túnel de dovelas', autor: 'Alejandro De Roa' },
+    { id: 19197362, titulo: 'Ceniza', serie: 'aire', ancho: 1333, alto: 2000, alt: 'Persona con máscara de gas y abrigo bajo la nieve', autor: 'Turuncu Sakal' },
+    { id: 8588026, titulo: 'Doble sol', serie: 'aire', ancho: 2000, alto: 1333, alt: 'Sol naranja sobre la ciudad y su reflejo', autor: 'Sveta K' },
+    { id: 33422507, titulo: 'Frontera', serie: 'hormigon', ancho: 2000, alto: 1333, alt: 'Volúmenes de hormigón bajo un cielo gris', autor: 'Lucas' },
+    { id: 30882005, titulo: 'Ventanas', serie: 'hormigon', ancho: 1333, alto: 2000, alt: 'Fachada de hormigón con ventanas abiertas vista desde abajo', autor: 'Moisés Fonseca' },
+    { id: 430208, titulo: 'Pareja', serie: 'miran', ancho: 2000, alto: 1333, alt: 'Dos cámaras de vigilancia en una pared gris' },
+    { id: 27696596, titulo: 'Reja', serie: 'miran', ancho: 2000, alto: 1465, alt: 'Cámara de vigilancia sobre una ventana enrejada', autor: 'Odalv Arkonski' }
+  ].map(f => ({ ...f, archivo: PX(f.id), fuente: `https://www.pexels.com/photo/${f.id}/` }));
+  const VIDEOS = [
+    { archivo: 'smog', titulo: 'Smog', autor: 'Roman Skrypnyk', fuente: 'https://www.pexels.com/video/a-city-covered-with-smog-5941316/' },
+    { archivo: 'anden', titulo: 'Andén', autor: 'Coverr', fuente: 'https://www.pexels.com/video/black-and-white-footage-of-train-station-853874/' },
+    { archivo: 'sombras', titulo: 'Sombras', autor: 'Mihman Duğanlı', fuente: 'https://www.pexels.com/video/silhouettes-of-people-walking-in-sunset-light-30043379/' },
+    { archivo: 'fabrica', titulo: 'Fábrica', autor: 'SHOX ART', fuente: 'https://www.pexels.com/video/sunset-industrial-skyline-with-smoke-34527269/' }
+  ].map(v => ({ ...v, portada: `${CARPETA}${v.archivo}.jpg`, archivo: `${CARPETA}${v.archivo}.mp4` }));
+  const REEL = { archivo: CARPETA + 'presentacion.mp4', portada: CARPETA + 'presentacion.jpg', titulo: 'Presentación' };
+
+  const $ = (s, en = document) => en.querySelector(s);
+  const calma = matchMedia("(prefers-reduced-motion: reduce)");
+  const crear = (tag, props = {}, ...hijos) => {
+    const el = Object.assign(document.createElement(tag), props);
+    el.append(...hijos);
+    return el;
+  };
+  const limitar = (n, a, b) => Math.max(a, Math.min(b, n));
+  let fotos = [];
+  const videos = VIDEOS, reel = REEL;
+
+  /* ---------- Portada ---------- */
+  const inicio = $("#inicio"), seccionVideo = $("#video");
+  let mx = 0, my = 0, x = 0, y = 0, pedido = 0, avance = 0;
+
+  // Vuelo por la ciudad: los fotogramas se cargan primero salteados y luego los huecos
+  const ciudad = (() => {
+    const c = $("#ciudad"), g = c.getContext("2d");
+    let imgs = [], ultima = null, p = 0;
+    const pintar = nuevo => {
+      p = nuevo;
+      if (!imgs.length) return;
+      const k = Math.round(p * (imgs.length - 1));
+      let mejor = null;
+      for (let d = 0; d < imgs.length && !mejor; d++) mejor = imgs[k - d] || imgs[k + d] || null;
+      if (!mejor || mejor === ultima) return;
+      ultima = mejor;
+      g.clearRect(0, 0, c.width, c.height);
+      g.drawImage(mejor, 0, 0, c.width, c.height);
+    };
+    const cargar = (ruta, total) => {
+      const orden = [];
+      imgs = Array.from({ length: total }, () => null);
+      // En pantallas pequeñas basta con uno de cada dos
+      for (const salto of innerWidth < 700 ? [16, 8, 4, 2] : [16, 8, 4, 2, 1]) for (let i = 0; i < total; i += salto) if (!orden.includes(i)) orden.push(i);
+      if (calma.matches) orden.length = 1;
+      const obrero = async () => {
+        while (orden.length) {
+          const i = orden.shift(), img = new Image();
+          img.src = ruta + String(i).padStart(3, "0") + ".webp";
+          try { await img.decode(); } catch { continue; }
+          if (!ultima) { c.width = img.naturalWidth; c.height = img.naturalHeight; }
+          imgs[i] = img;
+          pintar(p);
+        }
+      };
+      for (let k = 0; k < 6; k++) obrero();
+    };
+    return { pintar, cargar };
+  })();
+  const cuadro = () => {
+    pedido = 0;
+    seccionVideo.style.setProperty("--q", limitar(1 - seccionVideo.getBoundingClientRect().top / innerHeight, 0, 1).toFixed(4));
+    const desde = inicio.offsetTop, tramo = inicio.offsetHeight - innerHeight * 2;
+    if (scrollY > desde + inicio.offsetHeight) return;
+    // El vuelo persigue al scroll, para que no dé tirones
+    const meta = limitar((scrollY - desde) / Math.max(1, tramo), 0, 1);
+    avance += (meta - avance) * .16;
+    ciudad.pintar(avance);
+    x += (mx - x) * .08;
+    y += (my - y) * .08;
+    inicio.style.setProperty("--p", avance.toFixed(4));
+    inicio.style.setProperty("--mx", x.toFixed(3));
+    inicio.style.setProperty("--my", y.toFixed(3));
+    if (Math.abs(mx - x) + Math.abs(my - y) > .002 || Math.abs(meta - avance) > .0005) pedir();
+  };
+  const pedir = () => { if (!pedido && !calma.matches) pedido = requestAnimationFrame(cuadro); };
+  addEventListener("scroll", pedir, { passive: true });
+  addEventListener("resize", pedir);
+  addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse") return;
+    mx = e.clientX / innerWidth * 2 - 1;
+    my = e.clientY / innerHeight * 2 - 1;
+    pedir();
+  }, { passive: true });
+  pedir();
+
+  // Ceniza en el aire
+  {
+    const c = $("#arena"), g = c.getContext("2d");
+    let vivo = false, antes = 0;
+    const granos = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), z: .25 + Math.random() ** 3, f: Math.random() * 7 }));
+    const soplar = t => {
+      if (!vivo) return;
+      const dt = Math.min(50, t - antes) / 1000;
+      antes = t;
+      g.clearRect(0, 0, c.width, c.height);
+      g.lineCap = "round";
+      for (const n of granos) {
+        n.x += dt * (.01 + n.z * .05);
+        n.y += dt * (.02 + n.z * .07);
+        if (n.x > 1.05) n.x = -.05;
+        if (n.y > 1.05) { n.y = -.05; n.x = Math.random(); }
+        const px = n.x * c.width, py = (n.y + Math.sin(t / 1400 + n.f + n.x * 5) * .018) * c.height;
+        g.globalAlpha = .25 + .5 * Math.abs(Math.sin(t / 900 + n.f));
+        g.strokeStyle = n.f > 5.5 ? "#ff6a3a" : "#c9b19a";
+        g.lineWidth = .8 + n.z * 2;
+        g.beginPath();
+        g.moveTo(px, py);
+        g.lineTo(px - 1 - n.z * 2, py - n.z * 2);
+        g.stroke();
+      }
+      requestAnimationFrame(soplar);
+    };
+    const mira = new IntersectionObserver(([e]) => {
+      const v = e.isIntersecting && !calma.matches;
+      if (v && !vivo) {
+        c.width = innerWidth;
+        c.height = innerHeight;
+        antes = performance.now();
+        requestAnimationFrame(soplar);
+      }
+      vivo = v;
+    });
+    mira.observe(c);
+    addEventListener("resize", () => { c.width = innerWidth; c.height = innerHeight; });
+  }
+
+  /* ---------- Sonido ambiente: se genera aquí, no hay archivos ---------- */
+  const sonido = (() => {
+    const b = $("#sonido");
+    let ctx = null, salida, ruido, activo = false;
+    const crearAudio = () => {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      salida = ctx.createGain();
+      salida.gain.value = 0;
+      salida.connect(ctx.destination);
+      ruido = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
+      const d = ruido.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const filtro = (tipo, f, q = .7) => { const n = ctx.createBiquadFilter(); n.type = tipo; n.frequency.value = f; n.Q.value = q; return n; };
+      const ganancia = v => { const n = ctx.createGain(); n.gain.value = v; return n; };
+      const vaiven = (hz, cuanto, param) => { const o = ctx.createOscillator(), g = ganancia(cuanto); o.frequency.value = hz; o.connect(g).connect(param); o.start(); };
+      // Viento: ruido filtrado que sube y baja a ritmos que no coinciden
+      for (const [f, v, hz] of [[340, .16, .07], [820, .05, .11]]) {
+        const s = ctx.createBufferSource(), fi = filtro("bandpass", f, 1.1), g = ganancia(v);
+        s.buffer = ruido; s.loop = true; s.playbackRate.value = .8 + v;
+        vaiven(hz, f * .45, fi.frequency);
+        vaiven(hz * 1.7, v * .6, g.gain);
+        s.connect(fi).connect(g).connect(salida);
+        s.start();
+      }
+      // Zumbido de ciudad: graves un poco desafinados
+      const bajo = filtro("lowpass", 210), g = ganancia(.1);
+      vaiven(.05, 70, bajo.frequency);
+      for (const hz of [55, 55.4, 82.3, 110.6]) { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz; o.connect(bajo); o.start(); }
+      bajo.connect(g).connect(salida);
+    };
+    const nivel = v => salida.gain.setTargetAtTime(v, ctx.currentTime, .35);
+    b.onclick = () => {
+      if (!ctx) try { crearAudio(); } catch { b.hidden = true; return; }
+      activo = !activo;
+      b.setAttribute("aria-pressed", activo);
+      if (activo) ctx.resume();
+      nivel(activo ? .8 : 0);
+    };
+    document.addEventListener("visibilitychange", () => { if (ctx) document.hidden ? ctx.suspend() : activo && ctx.resume(); });
+    return {
+      // Chispazo de interferencia al cambiar de pieza
+      chispa(dura = .22) {
+        if (!activo) return;
+        const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime;
+        s.buffer = ruido;
+        f.type = "bandpass"; f.frequency.value = 1400 + Math.random() * 2200; f.Q.value = .8;
+        g.gain.setValueAtTime(0, t);
+        for (let k = 0; k < 5; k++) g.gain.setValueAtTime(Math.random() * .2, t + dura * k / 5);
+        g.gain.linearRampToValueAtTime(0, t + dura);
+        s.connect(f).connect(g).connect(salida);
+        s.start(t, Math.random() * 3, dura + .05);
+      },
+      // Se calla mientras se ve un vídeo ampliado
+      apartar(si) { if (ctx) nivel(activo && !si ? .8 : 0); }
+    };
+  })();
+
+  /* ---------- Carruseles: dedo, ratón, flechas y teclado ---------- */
+  const carrusel = (sec, { alMover, alCambiar, haySalida, salir }) => {
+    const pista = $(".carrusel", sec), titulo = $(".titulo", sec);
+    const [antes, despues] = sec.querySelectorAll("[data-paso]");
+    let lista = [], items = [], actual = 0, destino = null, espera, pedido = 0;
+    const centro = el => el.offsetLeft + el.offsetWidth / 2 - pista.clientWidth / 2;
+    const pintar = () => {
+      const texto = lista[actual]?.titulo || "";
+      titulo.style.setProperty("--letras", Math.max(5, texto.length));
+      titulo.replaceChildren(...[...texto].map((l, i) => {
+        const s = crear("span", { textContent: l });
+        s.style.setProperty("--i", i);
+        return s;
+      }));
+      items.forEach((el, k) => el.classList.toggle("activa", k === actual));
+      $(".oculto", sec).textContent = `${texto} ${actual + 1} de ${items.length}`;
+      if ($(".cuenta", sec)) $(".cuenta", sec).textContent = `${actual + 1} de ${items.length}`;
+      if (antes) {
+        antes.disabled = actual === 0 && !haySalida?.(-1);
+        despues.disabled = actual === items.length - 1 && !haySalida?.(1);
+      }
+      alCambiar?.(actual);
+    };
+    const cercano = () => {
+      let i = 0;
+      items.forEach((el, k) => { if (Math.abs(centro(el) - pista.scrollLeft) < Math.abs(centro(items[i]) - pista.scrollLeft)) i = k; });
+      return i;
+    };
+    const medir = () => {
+      pedido = 0;
+      if (!items.length) return;
+      alMover?.(items, el => (centro(el) - pista.scrollLeft) / pista.clientWidth);
+      if (destino !== null) return;
+      const i = cercano();
+      if (i !== actual) { actual = i; pintar(); }
+    };
+    const pedir = () => { if (!pedido) pedido = requestAnimationFrame(medir); };
+    const ir = i => {
+      i = limitar(i, 0, items.length - 1);
+      const cambia = i !== actual;
+      actual = destino = i;
+      if (cambia) pintar();
+      pista.scrollTo({ left: centro(items[actual]), behavior: calma.matches ? "auto" : "smooth" });
+      clearTimeout(espera);
+      espera = setTimeout(() => { destino = null; pista.classList.remove("arrastrando"); pedir(); }, 900);
+    };
+    // Al pasar del final se sigue por la serie siguiente
+    const pasar = paso => {
+      if (items[actual + paso]) ir(actual + paso);
+      else if (haySalida?.(paso)) salir(paso);
+    };
+    if (antes) {
+      antes.onclick = () => pasar(-1);
+      despues.onclick = () => pasar(1);
+    }
+    pista.addEventListener("scroll", pedir, { passive: true });
+    pista.addEventListener("keydown", e => {
+      const paso = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (paso) { e.preventDefault(); pasar(paso); }
+    });
+    // Arrastrar con el ratón
+    let ini = null;
+    pista.addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse" && e.button === 0) ini = { x: e.clientX, s: pista.scrollLeft, desde: actual, mueve: false };
+    });
+    addEventListener("pointermove", e => {
+      if (!ini) return;
+      const d = e.clientX - ini.x;
+      if (!ini.mueve && Math.abs(d) > 6) { ini.mueve = true; destino = null; clearTimeout(espera); pista.classList.add("arrastrando"); }
+      if (ini.mueve) pista.scrollLeft = ini.s - d * 1.3;
+    });
+    const soltar = e => {
+      if (ini?.mueve) {
+        const d = e.clientX - ini.x, i = cercano();
+        ir(i === ini.desde && Math.abs(d) > 50 ? i - Math.sign(d) : i);
+      }
+      ini = null;
+    };
+    addEventListener("pointerup", soltar);
+    addEventListener("pointercancel", soltar);
+
+    const tamano = new ResizeObserver(() => {
+      if (!items.length) return;
+      pista.scrollTo({ left: centro(items[actual]), behavior: "instant" });
+      pedir();
+    });
+    tamano.observe(pista);
+    return {
+      ir,
+      actual: () => actual,
+      cargar(nueva, piezas, en = actual) {
+        lista = nueva;
+        items = piezas;
+        pista.replaceChildren(...piezas);
+        actual = limitar(en, 0, items.length - 1);
+        destino = null;
+        pista.scrollTo({ left: centro(items[actual]), behavior: "instant" });
+        pintar();
+        pedir();
+      }
+    };
+  };
+
+  /* ---------- Fotos ---------- */
+  // Corredor: marcos de hormigón con un tubo de luz roja que se acercan según avanzas
+  const pasillo = $("#corredor");
+  const dibujarCorredor = z => {
+    const w = pasillo.clientWidth, h = pasillo.clientHeight, k = Math.min(1.5, devicePixelRatio || 1);
+    if (pasillo.width !== Math.round(w * k)) pasillo.width = Math.round(w * k);
+    if (pasillo.height !== Math.round(h * k)) pasillo.height = Math.round(h * k);
+    const g = pasillo.getContext("2d"), cx = w / 2, cy = h * .47, PASO = .5, N = 26, HUMO = [122, 40, 20];
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.fillStyle = `rgb(${HUMO})`;
+    g.fillRect(0, 0, w, h);
+    const fase = ((z % PASO) + PASO) % PASO;
+    const marco = d => { const s = .62 / d; return [cx - w * s, cy - h * s, cx + w * s, cy + h * s]; };
+    for (let i = N; i >= 0; i--) {
+      const lejos = .3 + i * PASO - fase, n = Math.exp(-lejos * .21);
+      const d1 = Math.max(.12, lejos), d2 = Math.max(.12, lejos + PASO * .62), d3 = Math.max(.12, lejos + PASO);
+      const tramo = (da, db, color) => {
+        const [a, b, c, d] = marco(da), [e, f, m, o] = marco(db);
+        const cara = (pts, luz) => {
+          g.fillStyle = `rgb(${HUMO.map((v, j) => Math.round(v + (color[j] * luz - v) * n))})`;
+          g.beginPath();
+          pts.forEach(([px, py]) => g.lineTo(px, py));
+          g.fill();
+        };
+        cara([[a, b], [e, f], [e, o], [a, d]], .8);
+        cara([[c, b], [m, f], [m, o], [c, d]], .62);
+        cara([[a, b], [c, b], [m, f], [e, f]], .4);
+        cara([[a, d], [c, d], [m, o], [e, o]], 1.15);
+      };
+      tramo(d2, d3, [20, 13, 10]);
+      tramo(d1, d2, [52, 37, 29]);
+      const [a, b, c] = marco(d1), [e, f, m] = marco(d2), t = .46;
+      g.fillStyle = `rgba(255,86,44,${(.25 + .75 * n).toFixed(3)})`;
+      g.beginPath();
+      g.moveTo(a + (c - a) * t, b);
+      g.lineTo(c - (c - a) * t, b);
+      g.lineTo(m - (m - e) * t, f);
+      g.lineTo(e + (m - e) * t, f);
+      g.fill();
+    }
+    const v = g.createLinearGradient(0, 0, 0, h);
+    v.addColorStop(0, "#0e0a08");
+    v.addColorStop(.3, "#0e0a0833");
+    v.addColorStop(.6, "#0e0a0833");
+    v.addColorStop(1, "#0e0a08");
+    g.fillStyle = v;
+    g.fillRect(0, 0, w, h);
+  };
+  const grupos = SERIES.map(s => ({ ...s, fotos: FOTOS.filter(f => f.serie === s.id) }));
+  let grupo = 0, fotoAntes = null;
+  const carruselFotos = carrusel($("#fotografia"), {
+    haySalida: paso => !!grupos[grupo + paso],
+    salir: paso => ponerSerie(grupo + paso, paso < 0 ? Infinity : 0),
+    alCambiar: i => {
+      const f = fotos[i]?.archivo;
+      if (fotoAntes && f !== fotoAntes) sonido.chispa();
+      fotoAntes = f;
+    },
+    alMover: (items, distancia) => {
+      dibujarCorredor(calma.matches ? 0 : -distancia(items[0]) * 1.6);
+      if (calma.matches) return;
+      const w = $("#fotos").clientWidth, ancho = w < 600 ? .3 : .36;
+      items.forEach((el, i) => {
+        const d = distancia(el), b = el.firstChild, k = limitar(d, 0, 1);
+        // d > 0: aún al fondo, a un lado del corredor. d < 0: ya la has pasado y sale de cuadro
+        const s = d >= 0 ? 1 / (1 + d * 1.5) : 1 - d * 1.6;
+        const lado = (i % 2 ? 1 : -1) * w * ancho * (d >= 0 ? k * (1.2 - limitar(d, 0, 4) * .22) : d * 1.5);
+        b.style.transform = `translate(${(lado - d * w).toFixed(1)}px, ${(-k * 34).toFixed(1)}px) scale(${s.toFixed(4)})`;
+        b.style.opacity = limitar(d < 0 ? 1 + d * 1.7 : 5 - d, 0, 1).toFixed(3);
+        b.style.setProperty("--niebla", limitar(d * .34, 0, .82).toFixed(3));
+        b.style.visibility = d < -.62 || d > 5 ? "hidden" : "";
+        el.style.zIndex = 100 - i;
+      });
+    }
+  });
+  const piezaFoto = (f, i) => {
+    const img = crear("img", { src: f.archivo, alt: f.alt || f.titulo || "Foto " + (i + 1), decoding: "async", draggable: false });
+    const corte = crear("img", { src: f.archivo, alt: "", className: "corte", draggable: false });
+    const boton = crear("button", { type: "button", onclick: () => i === carruselFotos.actual() ? abrir(fotos, i) : carruselFotos.ir(i) }, img, corte);
+    boton.setAttribute("aria-label", "Ampliar: " + img.alt);
+    const fig = crear("figure", {}, boton);
+    fig.style.setProperty("--r", f.ancho / f.alto);
+    return fig;
+  };
+
+  // Series: cada una llena el corredor con sus fotos
+  const ponerSerie = (n, en = 0) => {
+    grupo = limitar(n, 0, grupos.length - 1);
+    const s = grupos[grupo];
+    fotos = s ? s.fotos : [];
+    [...$("#series").children].forEach((b, k) => b.setAttribute("aria-pressed", k === grupo));
+    const b = $("#series").children[grupo];
+    if (b) $("#series").scrollTo({ left: b.offsetLeft - 20, behavior: calma.matches ? "auto" : "smooth" });
+    $("#frase").textContent = s?.frase || "";
+    carruselFotos.cargar(fotos, fotos.map(piezaFoto), en);
+  };
+  $("#series").append(...grupos.map((s, k) => crear("button", { type: "button", textContent: s.titulo, onclick: () => ponerSerie(k) })));
+  ponerSerie(0);
+
+  /* ---------- Vídeos ---------- */
+  // El vídeo activo se mueve solo, sin sonido, mientras está a la vista
+  let aLaVista = false, activo = 0;
+  const visor = $("#visor");
+  const mover = () => [...$("#videos").children].forEach((fig, i) => {
+    const v = fig.firstChild;
+    if (i === activo && aLaVista && !visor.open && !calma.matches) v.play().catch(() => {});
+    else v.pause();
+  });
+  // Interferencia al cambiar de vídeo
+  const nieve = $("#nieve");
+  let fin = 0;
+  const interferir = () => {
+    if (aLaVista) sonido.chispa(.38);
+    if (calma.matches || !aLaVista) return;
+    const g = nieve.getContext("2d"), datos = g.createImageData(nieve.width, nieve.height), px = new Uint32Array(datos.data.buffer);
+    const corre = fin > performance.now();
+    fin = performance.now() + 420;
+    if (corre) return;
+    const paso = t => {
+      const queda = (fin - t) / 420;
+      if (queda <= 0) { nieve.style.opacity = 0; return; }
+      const banda = Math.random() * nieve.height;
+      for (let i = 0; i < px.length; i++) {
+        const v = Math.random() * (Math.abs((i / nieve.width | 0) - banda) < 14 ? 170 : 90);
+        px[i] = 0xff000000 | (v * .72) << 16 | (v * .86) << 8 | v;
+      }
+      g.putImageData(datos, 0, 0);
+      nieve.style.opacity = Math.min(.95, queda * 1.6);
+      requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  };
+  const carruselVideos = carrusel(seccionVideo, {
+    alCambiar: i => {
+      if (i !== activo) interferir();
+      activo = i;
+      [...$("#tiras").children].forEach((t, k) => k === i ? t.setAttribute("aria-current", "true") : t.removeAttribute("aria-current"));
+      mover();
+    }
+  });
+  const piezaVideo = v => {
+    const video = crear("video", { src: v.archivo, preload: v.portada ? "none" : "metadata", playsInline: true, muted: true, loop: true });
+    if (v.portada) video.poster = v.portada;
+    video.setAttribute("aria-label", v.titulo || "Vídeo");
+    return crear("figure", {}, video);
+  };
+  const tira = (v, i) => {
+    const b = crear("button", { type: "button", onclick: () => carruselVideos.ir(i) });
+    if (v.portada) b.append(crear("img", { src: v.portada, alt: "" }));
+    else b.append(crear("video", { src: v.archivo, preload: "metadata", muted: true }));
+    b.setAttribute("aria-label", "Ir a " + (v.titulo || "vídeo " + (i + 1)));
+    return b;
+  };
+  $("#ver").onclick = () => abrir(videos, carruselVideos.actual(), true);
+  const cine = new IntersectionObserver(([e]) => { aLaVista = e.isIntersecting; mover(); }, { threshold: .35 });
+  cine.observe(seccionVideo);
+
+  /* ---------- Presentación: el primer vídeo que se ve ---------- */
+  const portadaVideo = $("#presentacion video");
+  let enPortada = true;
+  const moverPortada = () => {
+    if (enPortada && !visor.open && !calma.matches) portadaVideo.play().catch(() => {});
+    else portadaVideo.pause();
+  };
+  const vePortada = new IntersectionObserver(([e]) => { enPortada = e.isIntersecting; moverPortada(); }, { threshold: .1 });
+  vePortada.observe($("#presentacion"));
+  $("#ver-presentacion").onclick = () => abrir([reel], 0, true);
+
+  // Señal de entrada: ruido que se va sintonizando hasta que aparece el nombre
+  const senal = $("#senal");
+  if (!senal.hidden) {
+    const c = $("canvas", senal), g = c.getContext("2d"), nombre = $("p", senal), DURA = 2600;
+    c.width = 256;
+    c.height = Math.round(256 * innerHeight / innerWidth) || 144;
+    const ruido = g.createImageData(c.width, c.height), px = new Uint32Array(ruido.data.buffer);
+    const capa = crear("canvas", { width: c.width, height: c.height }), gc = capa.getContext("2d");
+    let t0 = 0, fuera = false;
+    const salir = () => {
+      if (fuera) return;
+      fuera = true;
+      senal.classList.add("fuera");
+      portadaVideo.playbackRate = 1;
+      setTimeout(() => senal.hidden = true, 450);
+      for (const e of ["keydown", "wheel", "touchmove"]) removeEventListener(e, salir);
+    };
+    const sintonizar = t => {
+      t0 ||= t;
+      const k = (t - t0) / DURA;
+      if (fuera) return;
+      if (k >= 1) return salir();
+      // "falla" es lo lejos que está la emisora: baja a tirones
+      const falla = limitar(1 - k * 1.25 + Math.sin(t / 61) * .1 + (Math.random() < .12 ? .35 : 0), .06, 1);
+      g.fillStyle = "#0a0605";
+      g.fillRect(0, 0, c.width, c.height);
+      const v = portadaVideo, w = v.videoWidth, h = v.videoHeight;
+      if (v.readyState >= 2 && w) {
+        const e = Math.max(c.width / w, c.height / h), corte = Math.max(6, c.height / 14 | 0);
+        g.globalAlpha = 1 - falla * .6;
+        for (let y = 0; y < c.height; y += corte) {
+          const d = Math.random() < falla ? (Math.random() - .5) * 90 * falla : 0;
+          g.save();
+          g.beginPath();
+          g.rect(0, y, c.width, corte);
+          g.clip();
+          g.drawImage(v, (c.width - w * e) / 2 + d, (c.height - h * e) / 2, w * e, h * e);
+          g.restore();
+        }
+      }
+      const banda = t / 5 % (c.height + 60) - 30;
+      for (let i = 0; i < px.length; i++) {
+        const n = Math.random() * (Math.abs((i / c.width | 0) - banda) < 9 ? 230 : 150);
+        px[i] = 0xff000000 | (n * .72) << 16 | (n * .86) << 8 | n;
+      }
+      gc.putImageData(ruido, 0, 0);
+      g.globalAlpha = Math.min(.92, falla);
+      g.drawImage(capa, 0, 0);
+      g.globalAlpha = 1;
+      nombre.style.opacity = k < .22 ? 0 : Math.random() < falla * .7 ? .12 : 1;
+      nombre.style.transform = `translate(${((Math.random() - .5) * falla * 26).toFixed(1)}vw, ${((Math.random() - .5) * falla * 5).toFixed(1)}vh) skewX(${((Math.random() - .5) * falla * 50).toFixed(0)}deg)`;
+      requestAnimationFrame(sintonizar);
+    };
+    portadaVideo.playbackRate = 3;
+    senal.onclick = salir;
+    for (const e of ["keydown", "wheel", "touchmove"]) addEventListener(e, salir, { passive: true });
+    requestAnimationFrame(sintonizar);
+  }
+
+  /* ---------- Pieza ampliada ---------- */
+  let serie = fotos, abierta = 0, sonVideos = false;
+  const mostrar = i => {
+    abierta = (i + serie.length) % serie.length;
+    const f = serie[abierta];
+    const pieza = sonVideos
+      ? crear("video", { src: f.archivo, poster: f.portada || "", controls: true, playsInline: true, autoplay: true })
+      : crear("img", { src: f.archivo, alt: f.alt || f.titulo || "" });
+    $(".lienzo").replaceChildren(pieza);
+    $(".barra p").textContent = f.titulo || "";
+    if (/^https:\/\//.test(f.fuente || "")) {
+      const tipo = sonVideos ? "Vídeo" : "Foto";
+      $(".barra p").append(crear("a", { href: f.fuente, textContent: f.autor ? `${tipo} de ${f.autor} en Pexels` : `${tipo} en Pexels` }));
+    }
+  };
+  const abrir = (lista, i, video = false) => {
+    serie = lista;
+    sonVideos = video;
+    visor.classList.toggle("sola", lista.length < 2);
+    mostrar(i);
+    visor.showModal();
+    sonido.apartar(video);
+    mover();
+    moverPortada();
+  };
+  visor.querySelectorAll("[data-paso]").forEach(b => b.onclick = () => mostrar(abierta + +b.dataset.paso));
+  $("#cerrar").onclick = () => visor.close();
+  visor.addEventListener("close", () => {
+    $(".lienzo").replaceChildren();
+    if (serie === videos) carruselVideos.ir(abierta);
+    if (serie === fotos) carruselFotos.ir(abierta);
+    sonido.apartar(false);
+    mover();
+    moverPortada();
+  });
+  visor.addEventListener("keydown", e => {
+    if (e.target.tagName === "VIDEO") return; // ahí las flechas mueven el vídeo
+    const paso = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (paso && serie.length > 1) mostrar(abierta + paso);
+  });
+  let x0 = null;
+  visor.addEventListener("touchstart", e => x0 = e.touches.length === 1 && e.target.tagName === "IMG" ? e.touches[0].clientX : null, { passive: true });
+  visor.addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50 && serie.length > 1) mostrar(abierta + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+
+  /* ---------- Menú: marca la sección en la que estás ---------- */
+  const enlaces = [...document.querySelectorAll("#menu a")];
+  const seccion = new IntersectionObserver(lista => lista.forEach(e => {
+    const a = enlaces.find(n => n.hash === "#" + e.target.id);
+    if (e.isIntersecting) a.setAttribute("aria-current", "true");
+    else a.removeAttribute("aria-current");
+  }), { rootMargin: "-50% 0px -50% 0px" });
+  enlaces.forEach(a => seccion.observe($(a.hash)));
+
+  /* ---------- Grano de película y ojo que te sigue ---------- */
+  {
+    const c = crear("canvas", { width: 180, height: 180 }), g = c.getContext("2d"), d = g.createImageData(180, 180);
+    for (let i = 0; i < d.data.length; i += 4) { d.data.fill(Math.random() * 255, i, i + 3); d.data[i + 3] = 255; }
+    g.putImageData(d, 0, 0);
+    $("#grano").style.backgroundImage = `url(${c.toDataURL()})`;
+    const ojo = $("#ojo");
+    const mirar = (px, py) => {
+      const r = ojo.getBoundingClientRect(), dx = px - r.left - r.width / 2, dy = py - r.top - r.height / 2;
+      const l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / (r.width * .6));
+      ojo.style.setProperty("--ox", (dx / l * k).toFixed(3));
+      ojo.style.setProperty("--oy", (dy / l * k * .8).toFixed(3));
+    };
+    addEventListener("pointermove", e => { if (aLaVistaOjo) mirar(e.clientX, e.clientY); }, { passive: true });
+    let aLaVistaOjo = false;
+    const vigia = new IntersectionObserver(([e]) => {
+      aLaVistaOjo = e.isIntersecting;
+      if (e.isIntersecting) mirar(innerWidth * .2, innerHeight * .5);
+    });
+    vigia.observe(ojo);
+  }
+
+  /* ---------- Cuéntame tu proyecto y aviso de web de ejemplo ---------- */
+  const caja = $("#proyecto"), aviso = $("[data-demo-note]");
+  $("#contar").onclick = () => { caja.showModal(); $("#p-mensaje").focus(); };
+  $("#cerrar-proyecto").onclick = () => caja.close();
+  $("form", caja).onsubmit = e => { e.preventDefault(); caja.close(); aviso.showModal(); };
+  for (const d of [caja, aviso]) d.addEventListener("click", e => { if (e.target === d) d.close(); });
+
+  /* ---------- Arranque ---------- */
+  ciudad.cargar(CARPETA + "ciudad/", FOTOGRAMAS);
+  portadaVideo.poster = REEL.portada;
+  portadaVideo.src = REEL.archivo;
+  moverPortada();
+  $("#tiras").append(...videos.map(tira));
+  carruselVideos.cargar(videos, videos.map(piezaVideo));
+})();
+</script>
+<script defer src="/trabajos/cinta.js"></script>
+</body>
+</html>

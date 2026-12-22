@@ -31,7 +31,7 @@ y Carlos se la entrega terminada.
 
 ## Positioning
 
-"Diséñala tú. Yo la construyo." Ni un creador de webs que acabas manteniendo tú
+"Imagina tu web. Yo la construyo." Ni un creador de webs que acabas manteniendo tú
 ni una agencia anónima: el cliente decide de verdad cómo se ve, lo ve en vivo, y
 una persona concreta se la construye, la repasa con él y no la publica hasta que
 está contento.

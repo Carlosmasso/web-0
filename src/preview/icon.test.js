@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { SETS } from './Icon'
 import { DEFAULT_CONTENT } from '../content/defaults'
 import { CONTENIDO_POR_SECTOR } from '../content/sectores'
-import { SECCIONES } from '../../video/datos/secciones.mjs'
 
 // Un icono que el contenido pide y el mapa no tiene no rompe nada: se pinta
 // la caja vacía, sin avisar. Así pasó con los 18 de los sectores. Este test
@@ -17,7 +16,7 @@ function iconosDe(valor, salida = new Set()) {
   return salida
 }
 
-const pedidos = iconosDe([DEFAULT_CONTENT, CONTENIDO_POR_SECTOR, SECCIONES])
+const pedidos = iconosDe([DEFAULT_CONTENT, CONTENIDO_POR_SECTOR])
 
 describe('iconos del contenido', () => {
   it('encuentra iconos que revisar', () => {
