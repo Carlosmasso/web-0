@@ -1,0 +1,1262 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relente · Casa rural en la sierra de Albarracín — web de ejemplo</title>
+<meta name="description" content="Relente, casa rural inventada en la sierra de Albarracín: web de ejemplo hecha a mano por Maketa, donde anochece al bajar y eliges tu noche por la luna.">
+<link rel="canonical" href="https://maketa.es/trabajos/cielo-raso.html">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#0a1020">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a1020'/%3E%3Cpath d='M6 11l5 10 5-7 5 8 5-13' fill='none' stroke='%23ffc877' stroke-width='1.6'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='6' cy='11' r='2.2'/%3E%3Ccircle cx='11' cy='21' r='2.2'/%3E%3Ccircle cx='16' cy='14' r='2.6'/%3E%3Ccircle cx='21' cy='22' r='2.2'/%3E%3Ccircle cx='26' cy='9' r='2.4'/%3E%3C/g%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://images.pexels.com">
+<link rel="stylesheet" href="/trabajos/fuentes/fuentes.css" data-fuentes="https://fonts.googleapis.com/css2?family=Ysabeau:ital,wght@0,300..700;1,300..700&display=swap">
+<!--
+  Cielo raso · plantilla a medida de Maketa (casa rural ficticia).
+  Un solo archivo, sin dependencias. Detrás de toda la página hay un cielo de
+  verdad: 4.315 estrellas de catálogo colocadas para la sierra de Albarracín.
+    1. Anochece al bajar: el sol se va, se encienden las cinco ventanas de la
+       casa y la mirada sube hasta el cielo.
+    2. El mismo cielo desde una ciudad, desde un pueblo y desde la casa, con las
+       estrellas que se cuentan a simple vista en cada sitio.
+    3. Cada habitación es una constelación que se ve todo el año: la cámara va de
+       una a otra y se dibuja.
+    4. Las veladas, con luz roja (la que se usa para no deslumbrar) o blanca.
+    5. Elegir la noche por la luna: el cielo gira hasta el de esa fecha, con sus
+       planetas, y se dice cuántas horas habrá sin luna. Se mira alrededor
+       arrastrando. No se cobra nada: es una petición.
+    6. Se apagan las ventanas una a una.
+  El cielo y el paisaje son WebGL2; las constelaciones, un canvas encima. Sin
+  WebGL2 queda un cielo pintado con CSS y todo lo demás funciona.
+-->
+<style>
+:root {
+  color-scheme: dark;
+  --noche: #0a1020;
+  --hueco: #111a2e;
+  --claro: #eef1f8;
+  --suave: #bac3d8;
+  --linea: #ffffff2e;
+  --vela: #ffc877;       /* la luz de las ventanas */
+  --tinta: #1a1206;
+  --lado: clamp(20px, 5vw, 80px);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; background: var(--noche); }
+body { margin: 0; color: var(--claro); font: 450 19px/1.5 Ysabeau, "Gill Sans", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+h1, h2, h3, p, ul, dl, dd, figure, fieldset { margin: 0; }
+ul { padding: 0; list-style: none; }
+h1, h2 { font-weight: 340; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: clamp(52px, 8.2vw, 128px); line-height: .94; letter-spacing: -.03em; }
+h2 { font-size: clamp(42px, 5.8vw, 88px); line-height: .98; }
+a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px; }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--vela); outline-offset: 4px; }
+::selection { background: var(--vela); color: var(--tinta); }
+[hidden] { display: none !important; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.texto { max-width: 34em; color: var(--suave); text-wrap: pretty; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 26px 2px; border-radius: 4px; border: 1px solid #ffffff66; background: #0a102066; font-weight: 600; text-decoration: none; transition: background .25s ease, color .25s ease, border-color .25s ease, transform .2s ease; }
+.btn:hover { background: var(--claro); border-color: var(--claro); color: var(--noche); }
+.btn:active { transform: scale(.97); }
+.btn--vela { background: var(--vela); border-color: var(--vela); color: var(--tinta); }
+.btn--vela:hover { background: #ffdda6; border-color: #ffdda6; color: var(--tinta); }
+.botones { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---------- el cielo, detrás de todo ---------- */
+
+#cielo { position: fixed; inset: 0; z-index: -1; height: 100lvh; background: linear-gradient(#1b2a4d, #4a4a78 45%, #c0705a 70%, #0a1020 78%); }
+#cielo canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#cielo.es-noche:not(.con-gl) { background: linear-gradient(#070b16, #101a30); }
+
+/* ---------- entrada ---------- */
+
+.top { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px var(--lado); }
+.marca { font-size: 28px; font-weight: 500; letter-spacing: -.01em; text-decoration: none; }
+.top nav { display: flex; align-items: center; gap: 4px 30px; font-weight: 550; }
+.top nav a { padding: 11px 0; text-decoration: none; }
+.top nav a:hover { text-decoration: underline; }
+
+#inicio { min-height: 100svh; padding: clamp(104px, 17svh, 190px) var(--lado) 0; }
+#inicio h1 { max-width: 9.2em; text-shadow: 0 0 60px #17213f66; }
+#inicio .texto { margin-top: 26px; max-width: 25em; color: var(--claro); font-size: clamp(19px, 1.6vw, 23px); line-height: 1.42; text-shadow: 0 0 24px #17213fb3; }
+#inicio .botones { margin-top: 30px; }
+
+/* Entrada: las líneas suben una vez; sin animación, ya están puestas */
+@media (prefers-reduced-motion: no-preference) {
+  #inicio > * { animation: entra 1.1s var(--ease) backwards; }
+  #inicio .texto { animation-delay: .14s; }
+  #inicio .botones { animation-delay: .26s; }
+  @keyframes entra { from { opacity: 0; transform: translateY(26px); } }
+}
+
+#caida { height: 260svh; padding: 0 var(--lado); }
+#caida div { position: sticky; top: 0; height: 100svh; display: grid; align-items: center; }
+#caida p { grid-area: 1 / 1; max-width: 13em; font-size: clamp(34px, 4.4vw, 64px); font-weight: 340; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; opacity: 0; text-shadow: 0 0 40px #0a1020; }
+
+/* ---------- desde una ciudad y desde aquí ---------- */
+
+#ciudad { height: 175svh; }
+#ciudad > div { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding: 90px var(--lado) clamp(84px, 12svh, 120px); }
+.cuenta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 20px; margin-top: 22px; }
+.cuenta strong { flex-basis: 100%; font-size: clamp(84px, 13vw, 200px); font-weight: 300; line-height: .95; letter-spacing: -.045em; font-variant-numeric: lining-nums tabular-nums; }
+.cuenta span { font-size: clamp(20px, 2vw, 28px); color: var(--suave); }
+.opciones { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+#ciudad .opciones { margin-top: 24px; }
+.opciones label { position: relative; cursor: pointer; }
+.opciones input { position: absolute; opacity: 0; inset: 0; }
+.opciones span { display: flex; align-items: center; min-height: 50px; padding: 0 20px 2px; border-radius: 4px; border: 1px solid #ffffff4d; background: #0a102080; font-weight: 550; transition: background .25s ease, color .25s ease, border-color .25s ease; }
+.opciones label:hover span { border-color: var(--claro); }
+.opciones input:checked + span { background: var(--claro); border-color: var(--claro); color: var(--noche); }
+.opciones input:focus-visible + span { outline: 2px solid var(--vela); outline-offset: 4px; }
+
+/* ---------- habitaciones ---------- */
+
+#habitaciones > header { min-height: 120svh; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--lado); }
+#habitaciones > header > * { max-width: min(42vw, 600px); }
+#habitaciones h2 { font-size: clamp(42px, 5vw, 78px); }
+#habitaciones > header .texto { margin-top: 24px; font-size: 21px; }
+.lista { display: flex; flex-wrap: wrap; gap: 4px 34px; margin-top: 30px; }
+.lista a { display: block; padding: 8px 0; font-size: clamp(23px, 2.2vw, 32px); font-style: italic; text-decoration-color: #ffffff59; transition: color .2s ease; }
+.lista a:hover { color: var(--vela); text-decoration-color: currentColor; }
+.hab { height: 160svh; }
+.hab__caja { position: sticky; top: 0; height: 100svh; display: grid; grid-template-columns: minmax(0, 44%); align-content: end; gap: 26px; padding: 90px var(--lado) clamp(80px, 11svh, 110px); }
+.hab figure { width: min(100%, 420px); }
+.hab img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 3px; background: var(--hueco); }
+.hab h3 { font-size: clamp(52px, 6.6vw, 104px); font-weight: 340; font-style: italic; line-height: .9; letter-spacing: -.03em; }
+.hab .texto { margin-top: 18px; max-width: 26em; color: var(--claro); font-size: 20px; }
+.hab ul { display: flex; flex-wrap: wrap; gap: 2px 22px; margin-top: 14px; color: var(--suave); font-weight: 550; }
+.hab .enlace { display: inline-block; margin-top: 10px; padding: 10px 0; font-weight: 600; color: var(--vela); }
+@media (min-width: 901px) and (max-height: 760px) { .hab figure { width: 270px; } .hab h3 { font-size: 64px; } }
+
+/* ---------- veladas, con luz roja ---------- */
+
+#veladas { padding: 26svh var(--lado) 22svh; }
+#veladas header { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px clamp(32px, 6vw, 100px); align-items: end; }
+#veladas header .btn { justify-self: start; margin-top: 20px; }
+.fotos { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(36px, 5vw, 72px) clamp(16px, 2.4vw, 36px); margin-top: clamp(48px, 7vw, 100px); }
+.fotos li:nth-child(1) { grid-column: 1 / 8; }
+.fotos li:nth-child(2) { grid-column: 8 / 13; align-self: end; }
+.fotos li:nth-child(3) { grid-column: 1 / 6; }
+.fotos li:nth-child(4) { grid-column: 6 / 13; }
+.fotos figure { position: relative; overflow: hidden; border-radius: 3px; background: #2a0505; }
+.fotos img { display: block; width: 100%; height: clamp(280px, 38vw, 560px); object-fit: cover; filter: grayscale(1) contrast(1.12) brightness(.95); transition: filter .7s ease; }
+.fotos figure::after { content: ""; position: absolute; inset: 0; background: #d6200f; mix-blend-mode: multiply; transition: opacity .7s ease; }
+.fotos h3 { margin-top: 18px; font-size: 28px; font-weight: 450; line-height: 1.1; }
+.fotos p { margin-top: 6px; }
+.con-luz .fotos img { filter: none; }
+.con-luz .fotos figure::after { opacity: 0; }
+@media (hover: hover) {
+  .fotos li:hover img { filter: none; }
+  .fotos li:hover figure::after { opacity: 0; }
+}
+
+/* ---------- elegir la noche ---------- */
+
+#noche { height: 150svh; }
+#noche > div { position: sticky; top: 0; height: 100svh; min-height: 560px; display: grid; grid-template-rows: auto 1fr auto; padding-top: clamp(40px, 7svh, 72px); }
+#noche header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 40px; padding: 0 var(--lado); pointer-events: none; }
+#noche h2 { font-size: clamp(40px, 5vw, 76px); }
+.girar { cursor: grab; touch-action: pan-y; display: flex; align-items: flex-start; }
+.girar:active { cursor: grabbing; }
+#noche header .texto { font-weight: 550; }
+.elige { padding: 40px 0 clamp(68px, 9svh, 84px); background: linear-gradient(transparent, #070b16d9 30%); }
+.parte { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 40px; align-items: end; padding: 0 var(--lado); }
+.parte h3 { font-size: clamp(26px, 2.9vw, 42px); font-weight: 400; line-height: 1.08; letter-spacing: -.015em; }
+.parte h3 + p { margin-top: 8px; }
+.parte p { max-width: 44em; color: var(--suave); }
+.parte .fuerte { color: var(--vela); font-weight: 600; }
+.parte > div:first-child { min-height: 7.4em; }
+.lunas { display: flex; gap: 0; margin-top: 18px; padding: 0 var(--lado) 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.lunas::-webkit-scrollbar { display: none; }
+.lunas section { flex: none; }
+.lunas h4 { position: sticky; left: 0; width: max-content; margin: 0; padding-right: 24px; font-size: 17px; font-weight: 600; color: var(--suave); }
+.lunas ul { display: flex; }
+.lunas button { display: grid; justify-items: center; gap: 5px; width: 54px; padding: 10px 0 8px; border-radius: 4px; border: 1px solid transparent; font-size: 17px; line-height: 1.1; font-variant-numeric: lining-nums; transition: background .2s ease; }
+.lunas button small { font-size: 14px; color: var(--suave); }
+.lunas button:hover { background: #ffffff1f; }
+.lunas button[aria-pressed=true] { border-color: var(--vela); background: #ffc8771f; }
+.lunas svg { width: 27px; height: 27px; }
+.lunas i { width: 18px; height: 3px; border-radius: 2px; background: transparent; }
+.lunas .negra i { background: var(--vela); }
+.clave { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 28px; padding: 4px var(--lado) 0; font-size: 16px; color: var(--suave); }
+.clave span::before { content: ""; display: inline-block; width: 18px; height: 3px; margin-right: 9px; border-radius: 2px; background: var(--vela); vertical-align: middle; }
+.clave button { min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: .22em; text-decoration-thickness: 1px; color: var(--claro); }
+
+/* ---------- apagar la luz ---------- */
+
+#final { min-height: 190svh; display: flex; flex-direction: column; justify-content: space-between; }
+#final > div { position: sticky; top: 0; padding: clamp(80px, 16svh, 170px) var(--lado) 0; }
+#final h2 { font-size: clamp(52px, 8.2vw, 128px); letter-spacing: -.03em; }
+#final .texto { margin-top: 22px; min-height: 4.6em; max-width: 27em; font-size: 21px; color: var(--claro); text-shadow: 0 0 20px #0a1020; }
+#final .botones { margin-top: 8px; }
+.foot { position: relative; display: flex; flex-wrap: wrap; gap: 6px 26px; padding: 72px var(--lado) 84px; background: linear-gradient(transparent, #05080f 60px); font-size: 16px; color: var(--suave); }
+.foot a { padding: 6px 0; }
+.foot nav { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 22px; }
+
+/* ---------- pedir la noche ---------- */
+
+dialog { width: min(560px, calc(100% - 32px)); max-height: calc(100svh - 32px); padding: 0; border: 1px solid var(--linea); border-radius: 6px; background: var(--hueco); color: var(--claro); overflow: auto; }
+dialog::backdrop { background: #05080fb8; }
+dialog form { display: flex; flex-direction: column; gap: 20px; padding: clamp(22px, 5vw, 36px); }
+dialog h2 { font-size: clamp(34px, 7vw, 46px); }
+dialog p { color: var(--suave); }
+.campos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.campo label, dialog legend { display: block; margin-bottom: 7px; padding: 0; font-weight: 600; }
+.campo input, .campo select { width: 100%; min-height: 50px; padding: 0 14px; border-radius: 4px; border: 1px solid #8190b0; background: var(--noche); }
+dialog .opciones span { min-height: 44px; padding: 0 15px 2px; }
+body:has(dialog[open]) { overflow: hidden; }
+
+/* Botón fijo para pedir la noche y cinta de Maketa */
+.fijo { position: fixed; right: 16px; bottom: 16px; z-index: 5; min-height: 44px; padding: 0 18px 1px; font-size: 17px; opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .3s ease, transform .3s var(--ease), visibility 0s .3s, background .25s ease; }
+.fijo.esta { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.maketa { position: fixed; left: 16px; bottom: 16px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 1px; border-radius: 4px; background: var(--claro); color: var(--noche); font-size: 16px; text-decoration: none; transition: background .25s ease; }
+.maketa:hover { background: var(--vela); }
+.is-embedded .maketa, .is-embedded .fijo { display: none !important; }
+
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  body { font-size: 18px; }
+  .top nav a:not(:last-child) { display: none; }
+  #inicio { padding-top: 104px; }
+  #inicio .texto { margin-top: 18px; }
+  #inicio .botones { margin-top: 22px; }
+  #habitaciones > header { justify-content: flex-end; padding-bottom: 100px; }
+  #habitaciones > header > * { max-width: none; }
+  .hab__caja { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 78px; }
+  .hab__caja::before { content: ""; position: absolute; inset: 34% 0 0; z-index: -1; background: linear-gradient(transparent, #070b16cc 40%); }
+  .hab figure { width: min(100%, 620px); }
+  .hab img { aspect-ratio: auto; height: clamp(110px, 21svh, 200px); }
+  .hab .texto { margin-top: 12px; font-size: 18px; line-height: 1.42; }
+  .hab ul { margin-top: 10px; }
+  .hab .enlace { margin-top: 2px; }
+  #veladas header { grid-template-columns: minmax(0, 1fr); }
+  .fotos li:nth-child(n) { grid-column: 1 / -1; }
+  .fotos img { height: 62vw; }
+  .parte { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .parte > div:first-child { min-height: 9.6em; }
+  .parte p { font-size: 17px; line-height: 1.4; }
+  .lunas { margin-top: 12px; }
+  .clave span { display: none; }
+  .opciones span { padding: 0 15px 2px; }
+}
+@media (max-width: 420px) { .campos { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div id="cielo" aria-hidden="true"><canvas id="gl"></canvas><canvas id="trazos"></canvas></div>
+
+<header class="top">
+  <a class="marca" href="#inicio">Relente</a>
+  <nav aria-label="Principal">
+    <a href="#habitaciones">Habitaciones</a>
+    <a href="#veladas">De noche</a>
+    <a href="#noche">Elegir noche</a>
+  </nav>
+</header>
+
+<main>
+  <section id="inicio">
+    <h1>Aquí todavía se hace de noche</h1>
+    <p class="texto">Relente es una casa de piedra con cinco habitaciones en la sierra de Albarracín, a 14 kilómetros de la farola más cercana.</p>
+    <div class="botones">
+      <a class="btn btn--vela" href="#noche">Elegir mi noche</a>
+      <a class="btn" href="#habitaciones">Ver las habitaciones</a>
+    </div>
+  </section>
+
+  <section id="caida" aria-label="Anochece">
+    <div>
+      <p>El sol se va por detrás del pinar.</p>
+      <p>Se encienden las cinco ventanas de la casa.</p>
+      <p>Y después, todo lo demás.</p>
+    </div>
+  </section>
+
+  <section id="ciudad" aria-labelledby="t-ciudad">
+    <div>
+      <h2 id="t-ciudad">El mismo cielo, a la misma hora</h2>
+      <p class="cuenta"><strong id="cuenta">0</strong><span>estrellas a simple vista</span></p>
+      <fieldset class="opciones">
+        <legend class="oculto">Desde dónde miras</legend>
+        <label><input type="radio" name="sitio" value="ciudad"><span>Desde una ciudad</span></label>
+        <label><input type="radio" name="sitio" value="pueblo"><span>Desde un pueblo</span></label>
+        <label><input type="radio" name="sitio" value="casa" checked><span>Desde Relente</span></label>
+      </fieldset>
+    </div>
+  </section>
+
+  <section id="habitaciones" aria-labelledby="t-habitaciones">
+    <header>
+      <h2 id="t-habitaciones">Cinco habitaciones, cinco constelaciones</h2>
+      <p class="texto">Las cinco dan vueltas alrededor de la Polar y se ven todo el año. Vengas cuando vengas, la tuya estará ahí al apagar la luz.</p>
+      <ul class="lista"></ul>
+    </header>
+  </section>
+
+  <section id="veladas" aria-labelledby="t-veladas">
+    <header>
+      <h2 id="t-veladas">Lo que pasa cuando no se ve nada</h2>
+      <div>
+        <p class="texto">En el patio usamos luz roja. Los ojos tardan unos veinte minutos en hacerse a la oscuridad, y una bombilla blanca lo estropea en un segundo.</p>
+        <button type="button" class="btn" id="luz" aria-pressed="false">Encender la luz blanca</button>
+      </div>
+    </header>
+    <ul class="fotos"></ul>
+  </section>
+
+  <section id="noche" aria-labelledby="t-noche">
+    <div>
+      <header>
+        <h2 id="t-noche">Elige tu noche</h2>
+        <p class="texto">Arrastra el cielo para mirar alrededor</p>
+      </header>
+      <div class="girar" id="girar"></div>
+      <div class="elige">
+        <div class="parte">
+          <div aria-live="polite">
+            <h3 id="p-fecha"></h3>
+            <p id="p-luna"></p>
+            <p id="p-ver"></p>
+          </div>
+          <button type="button" class="btn btn--vela" data-pedir>Pedir esta noche</button>
+        </div>
+        <div class="lunas" id="lunas" role="group" aria-label="Noches, con su luna"></div>
+        <div class="clave"><span>Más de cinco horas de cielo negro, sin luna</span><button type="button" id="nueva">Ir a la próxima luna nueva</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="final" aria-labelledby="t-final">
+    <div>
+      <h2 id="t-final">¿Apagamos?</h2>
+      <p class="texto" id="final-texto">Quedan cinco ventanas encendidas y ya no hace falta ninguna.</p>
+      <div class="botones">
+        <button type="button" class="btn btn--vela" id="apagar">Apagar las luces</button>
+        <button type="button" class="btn" data-pedir>Pedir una noche</button>
+      </div>
+    </div>
+    <footer class="foot">
+      <span style="padding: 6px 0">© 2026 Relente · Sierra de Albarracín (Teruel)</span>
+      <a href="/trabajos.html" target="_top">Casa rural ficticia · web de ejemplo de Maketa</a>
+      <a href="https://www.pexels.com/" target="_top">Fotos de Pexels</a>
+      <a href="#inicio">Volver arriba ↑</a>
+      <nav aria-label="Más trabajos">
+        <a href="/trabajos.html" target="_top">← Volver a todos los trabajos</a>
+        <a href="/trabajos/senal.html" target="_top">Señal · videografía</a>
+        <a href="/trabajos/reloj-de-sol.html" target="_top">Reloj de sol · suites de alquiler</a>
+        <a href="/trabajos/cata.html" target="_top">Cata · vinoteca</a>
+      </nav>
+    </footer>
+  </section>
+</main>
+
+<a class="btn btn--vela fijo" href="#noche">Elegir noche</a>
+<a class="maketa" href="/trabajos.html" target="_top">Web de ejemplo · <strong>Maketa</strong></a>
+
+<dialog id="reserva" aria-labelledby="t-reserva">
+  <form>
+    <div>
+      <h2 id="t-reserva">Pedir esta noche</h2>
+      <p id="r-fecha" style="margin-top: 10px"></p>
+    </div>
+    <fieldset class="opciones" id="r-habitaciones"><legend>Habitación</legend></fieldset>
+    <div class="campos">
+      <div class="campo"><label for="r-noches">Noches</label><select id="r-noches" name="noches"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      <div class="campo"><label for="r-personas">Personas</label><select id="r-personas" name="personas"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+      <div class="campo"><label for="r-nombre">Nombre</label><input id="r-nombre" name="nombre" autocomplete="name" required></div>
+      <div class="campo"><label for="r-email">Email</label><input id="r-email" name="email" type="email" autocomplete="email" required></div>
+    </div>
+    <p>No se paga nada ahora. Si se nubla, te cambiamos la noche.</p>
+    <div class="botones"><button type="submit" class="btn btn--vela">Enviar petición</button><button type="button" class="btn" data-cerrar>Seguir mirando</button></div>
+  </form>
+</dialog>
+
+<dialog class="demo" data-demo-note aria-labelledby="demo-title">
+  <form method="dialog">
+    <h2 id="demo-title">Relente no existe. Tu alojamiento, sí.</h2>
+    <p>Esta casa es inventada: la web la he hecho para enseñar lo que se puede construir a mano. En la tuya, la petición te llegaría con la noche, la habitación y las personas, lista para contestar.</p>
+    <div class="botones">
+      <a class="btn btn--vela" href="/trabajos.html?quiero=cielo-raso#cielo-raso" target="_top">Quiero una web así</a>
+      <button class="btn" value="close">Seguir mirando</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  // Dentro de un iframe no se enseña la cinta ni se mide.
+  let embebida = false;
+  try { embebida = window.self !== window.top; } catch { embebida = true; }
+  if (embebida) document.documentElement.classList.add('is-embedded');
+  else document.head.append(Object.assign(document.createElement('script'), { defer: true, src: '/_vercel/insights/script.js' }));
+
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const { sin, cos, tan, asin, acos, atan2, hypot, exp, min, max, abs, round, floor, PI } = Math;
+  const RAD = PI / 180, TAU = PI * 2;
+  const mezcla = (a, b, t) => a + (b - a) * t;
+  const acota = (v, a = 0, b = 1) => min(b, max(a, v));
+  const suave = (a, b, v) => { v = acota((v - a) / (b - a)); return v * v * (3 - 2 * v); };
+  const foto = (id, w, h) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}&h=${h}&fit=crop`;
+
+  /* ---------- contenido ---------- */
+
+  const HABITACIONES = [
+    { id: 'UMa', nombre: 'Osa Mayor', foto: 7163651, alt: 'Habitación con muro de piedra, techo de madera y cama con manta de cuadros', texto: 'La grande, como la osa. Cama de matrimonio y, en el cuarto de al lado, dos literas para venir con niños. En el cielo, busca un carro de siete estrellas.', datos: ['4 personas', 'Planta baja', '34 m²'] },
+    { id: 'Dra', nombre: 'Dragón', foto: 16116303, alt: 'Cama en un desván con una ventana abierta en el tejado', texto: 'Está en el desván, con la cama justo debajo de la ventana del tejado. En las noches de verano, el Dragón pasa casi por encima.', datos: ['2 personas', 'Desván', '26 m²'] },
+    { id: 'UMi', nombre: 'Osa Menor', foto: 4186561, alt: 'Cama junto a un muro de piedra encalada', texto: 'La más pequeña y la más callada, con muros de medio metro. Su ventana da al norte: la Polar, la última estrella de la cola, no se mueve de ahí en toda la noche.', datos: ['2 personas', 'Primera planta', '18 m²'] },
+    { id: 'Cep', nombre: 'Cefeo', foto: 34443387, alt: 'Habitación blanca con un horno de obra junto a la cama', texto: 'Cefeo parece una casa dibujada por un niño, con su tejado y todo. Por eso le tocó la habitación del horno, que se enciende antes de que llegues.', datos: ['2 personas', 'Primera planta', '24 m²'] },
+    { id: 'Cas', nombre: 'Casiopea', foto: 24877168, alt: 'Habitación con arcos de piedra, cama grande y luz cálida', texto: 'Antes fue el granero, y todavía tiene los arcos. Casiopea es fácil de encontrar: cinco estrellas en zigzag, como una uve doble.', datos: ['3 personas', 'Entrada propia', '38 m²'] }
+  ];
+  const VELADAS = [
+    { foto: 29139848, titulo: 'Cenar en la mesa larga', texto: 'Una sola mesa para toda la casa y lo que haya dado la huerta.', alt: 'Mesa larga de madera puesta para cenar' },
+    { foto: 13213753, titulo: 'Mirar por el telescopio', texto: 'Está montado en la era. Te enseñamos a usarlo la primera noche.', alt: 'Dos personas con un telescopio bajo la Vía Láctea' },
+    { foto: 6623931, titulo: 'Quedarse junto al fuego', texto: 'Hay mantas en el arcón, también en agosto.', alt: 'Tres personas alrededor de una hoguera de noche' },
+    { foto: 20139724, titulo: 'Desayunar tarde', texto: 'Aquí nadie madruga. El desayuno se sirve hasta las doce.', alt: 'Desayuno sobre una mesa de madera al aire libre' }
+  ];
+
+  $('.lista').innerHTML = HABITACIONES.map((h) => `<li><a href="#${h.id}">${h.nombre}</a></li>`).join('');
+  $('#habitaciones').insertAdjacentHTML('beforeend', HABITACIONES.map((h) => `
+    <article class="hab" id="${h.id}"><div class="hab__caja">
+      <figure><img src="${foto(h.foto, 840, 560)}" alt="${h.alt}" width="840" height="560" loading="lazy" decoding="async"></figure>
+      <div><h3>${h.nombre}</h3><p class="texto">${h.texto}</p><ul>${h.datos.map((d) => `<li>${d}</li>`).join('')}</ul>
+      <a class="enlace" href="#noche" data-habitacion="${h.id}">Elegir noche en ${h.nombre}</a></div>
+    </div></article>`).join(''));
+  $('.fotos').innerHTML = VELADAS.map((v) => `<li><figure><img src="${foto(v.foto, 1200, 860)}" alt="${v.alt}" width="1200" height="860" loading="lazy" decoding="async"></figure><h3>${v.titulo}</h3><p class="texto">${v.texto}</p></li>`).join('');
+  $('#r-habitaciones').insertAdjacentHTML('beforeend', HABITACIONES.map((h, i) => `<label><input type="radio" name="habitacion" value="${h.id}"${i ? '' : ' checked'}><span>${h.nombre}</span></label>`).join(''));
+
+  /* ---------- astronomía ----------
+     Posiciones de baja precisión (sol, luna y planetas a menos de medio grado),
+     de sobra para saber qué se ve y a qué hora. */
+
+  const LAT = 40.41 * RAD, LON = -1.44;
+  const dias = (ms) => ms / 864e5 + 2440587.5 - 2451545; // días desde J2000
+  const siderea = (d) => ((280.46062 + 360.98564737 * d + LON) % 360 + 360) % 360 * RAD;
+  const OBL = 23.4393 * RAD;
+  const ecuatorial = (lon, lat) => {
+    const x = cos(lat) * cos(lon), y = cos(lat) * sin(lon), z = sin(lat);
+    return [x, y * cos(OBL) - z * sin(OBL), y * sin(OBL) + z * cos(OBL)];
+  };
+  // De ecuatorial a horizontal (este, norte, arriba), por filas
+  const giro = (t) => {
+    const c = cos(t), s = sin(t), a = sin(LAT), b = cos(LAT);
+    return [-s, c, 0, -a * c, -a * s, b, b * c, b * s, a];
+  };
+  const por = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+  const lonSol = (d) => { const g = (357.529 + .98560028 * d) * RAD; return (280.459 + .98564736 * d + 1.915 * sin(g) + .02 * sin(2 * g)) * RAD; };
+  const sol = (d) => ecuatorial(lonSol(d), 0);
+  const lonLuna = (d) => {
+    const L = (218.316 + 13.176396 * d) * RAD, M = (134.963 + 13.064993 * d) * RAD, F = (93.272 + 13.22935 * d) * RAD, D = (297.85 + 12.190749 * d) * RAD, S = (357.529 + .98560028 * d) * RAD;
+    return [L + RAD * (6.289 * sin(M) + 1.274 * sin(2 * D - M) + .658 * sin(2 * D) + .214 * sin(2 * M) - .186 * sin(S) - .114 * sin(2 * F)),
+      RAD * (5.128 * sin(F) + .281 * sin(M + F) + .278 * sin(M - F) + .173 * sin(2 * D - F))];
+  };
+  const luna = (d) => ecuatorial(...lonLuna(d));
+  const alturaLuna = (d) => { const a = asin(por(giro(siderea(d)), luna(d))[2]); return a - .95 * RAD * cos(a); };
+  const alturaSol = (d) => asin(por(giro(siderea(d)), sol(d))[2]);
+  // Fase: de 0 a 1, con 0 = nueva y .5 = llena; luz: parte iluminada
+  const fase = (d) => (((lonLuna(d)[0] - lonSol(d)) / TAU) % 1 + 1) % 1;
+  const luz = (f) => (1 - cos(f * TAU)) / 2;
+
+  // a, e, i, L, perihelio, nodo y lo que cambian por siglo (JPL, 1800-2050)
+  const TIERRA = [1.00000261, .01671123, -.00001531, 100.46457166, 102.93768193, 0, 5.62e-6, -4.392e-5, -.01294668, 35999.37244981, .32327364, 0];
+  const PLANETAS = [
+    ['Venus', -4, [1, .93, .8], [.72333566, .00677672, 3.39467605, 181.9790995, 131.60246718, 76.67984255, 3.9e-6, -4.107e-5, -.0007889, 58517.81538729, .00268329, -.27769418]],
+    ['Marte', .6, [1, .62, .42], [1.52371034, .0933941, 1.84969142, -4.55343205, -23.94362959, 49.55953891, 1.847e-5, 7.882e-5, -.00813131, 19140.30268499, .44441088, -.29257343]],
+    ['Júpiter', -2.2, [1, .92, .78], [5.202887, .04838624, 1.30439695, 34.39644051, 14.72847983, 100.47390909, -1.1607e-4, -1.3253e-4, -.00183714, 3034.74612775, .21252668, .20469106]],
+    ['Saturno', .7, [1, .9, .68], [9.53667594, .05386179, 2.48599187, 49.95424423, 92.59887831, 113.66242448, -.0012506, -5.0991e-4, .00193609, 1222.49362201, -.41897216, -.28867794]]
+  ];
+  const orbita = (o, T) => {
+    const [a, e, i, L, w, n] = [0, 1, 2, 3, 4, 5].map((k) => o[k] + o[k + 6] * T);
+    const M = ((L - w) % 360) * RAD;
+    let E = M + e * sin(M);
+    for (let k = 0; k < 6; k++) E -= (E - e * sin(E) - M) / (1 - e * cos(E));
+    const x = a * (cos(E) - e), y = a * Math.sqrt(1 - e * e) * sin(E), p = (w - n) * RAD, N = n * RAD, I = i * RAD;
+    const X = x * cos(p) - y * sin(p), Y = x * sin(p) + y * cos(p);
+    return [X * cos(N) - Y * cos(I) * sin(N), X * sin(N) + Y * cos(I) * cos(N), Y * sin(I)];
+  };
+  const planeta = (o, d) => {
+    const p = orbita(o, d / 36525), t = orbita(TIERRA, d / 36525), v = p.map((c, k) => c - t[k]);
+    return ecuatorial(atan2(v[1], v[0]), atan2(v[2], hypot(v[0], v[1])));
+  };
+
+  // Hora de Madrid: en verano, del último domingo de marzo al último de octubre
+  const ultimoDomingo = (a, m) => { const f = new Date(Date.UTC(a, m + 1, 0, 1)); f.setUTCDate(f.getUTCDate() - f.getUTCDay()); return +f; };
+  const huso = (ms) => { const a = new Date(ms).getUTCFullYear(); return ms >= ultimoDomingo(a, 2) && ms < ultimoDomingo(a, 9) ? 2 : 1; };
+  const enMadrid = (a, m, d, h) => { const ms = Date.UTC(a, m, d) + h * 36e5; return ms - huso(ms) * 36e5; };
+  const hora = (ms) => { const f = new Date(ms + huso(ms) * 36e5); return `${f.getUTCHours()}:${String(f.getUTCMinutes()).padStart(2, '0')}`; };
+  const aLas = (ms) => (hora(ms).startsWith('1:') ? 'a la ' : 'a las ') + hora(ms);
+  const deLas = (ms) => (hora(ms).startsWith('1:') ? 'de la ' : 'de las ') + hora(ms);
+
+  // Una noche: de mediodía a mediodía, cuándo hay oscuridad total y cuánta sin luna
+  const PASO = 5 * 6e4;
+  const noches = new Map();
+  const noche = (fecha) => {
+    if (noches.has(fecha)) return noches.get(fecha);
+    const f = new Date(fecha), t0 = enMadrid(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate(), 12);
+    let oscuro = 0, negro = 0, ini = 0, fin = 0, tramo = null, mejor = [0, 0];
+    for (let t = t0; t < t0 + 864e5; t += PASO) {
+      const d = dias(t), os = alturaSol(d) < -18 * RAD, li = os && alturaLuna(d) < -.5 * RAD;
+      if (os) { oscuro++; ini ||= t; fin = t; }
+      if (li) { negro++; tramo ??= t; if (t - tramo > mejor[1] - mejor[0]) mejor = [tramo, t]; } else tramo = null;
+    }
+    const media = max(enMadrid(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate(), 23.5), ini);
+    const r = { fecha, oscuro: oscuro / 12, negro: negro / 12, ini, fin, mejor, media, fase: fase(dias(media)) };
+    noches.set(fecha, r);
+    return r;
+  };
+
+  /* ---------- catálogo ----------
+     Estrellas hasta la magnitud 6 y líneas de las constelaciones, de d3-celestial
+     (https://github.com/ofrohn/d3-celestial).
+     Copyright (c) 2015, Olaf Frohn. All rights reserved.
+     Redistribution and use in source and binary forms, with or without modification, are
+     permitted provided that the following conditions are met:
+     1. Redistributions of source code must retain the above copyright notice, this list of
+        conditions and the following disclaimer.
+     2. Redistributions in binary form must reproduce the above copyright notice, this list of
+        conditions and the following disclaimer in the documentation and/or other materials
+        provided with the distribution.
+     3. Neither the name of the copyright holder nor the names of its contributors may be used to
+        endorse or promote products derived from this software without specific prior written
+        permission.
+     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+     IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+     FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+     CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+     DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+     DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+     IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
+     OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+     Cada estrella son 6 bytes: ascensión recta y declinación (16 bits), magnitud y color. */
+
+  const bytes = Uint8Array.from(atob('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F5Xbnugo250aWugnGZ6WwehYzaaOwuhLN7CRn+jJvrVGpOiOrLg9QegjALySougzab8VWOg9zMMtZehrhcUTmOgtrsaPf+gvW8+FkuhWStTOc+jOmtjJzug0VuSuRegk3ewD2ujNA+/CbOiJZe8/huhcMPWukOhFuf40c+idpgJjcukghATCgul+MAzc0ukmCy9MsOlQTzPud+lnUTqEmOnLpjqLgukV9EizZ+m4/0z/b+m/CE9Op+lN0lGItunNd1epPeln3FeGTemONGaw5uld8WyQhumeX3LAhumdsHfkQOnOmno1XekvYoKiSOkabY0auuk835NMPekZVZVuXOlYUqEvOumEZKayzektIbGxfOl75LEAhukol7mXjOmly76tiOlTlsWlcOlOJ+FZrOlf2uUUx+kk7+bSnOlH/veKRemcC/lNtulXH/6Hgek5dv4+jenOxQB+aOmUewbL1elFXxId1uknUxN9rulhERTsZ+lC6BvSTulpQR3GlekmLSLDpukdWySxr+koOindsOkkXDCszOk0czHNlulHgTLnc+kgMjn8i+kd9Dn9Y+lUqj2KjemBEEJGxekyMUJ/runNRUZEgekoCUk7f+lQE0vPlemarEsQjem/c01Yi+nC1k9DU+kW0FCVWemRjVEYTOkZklX60+lSDmK/PekS74Bg7emPZ4ZMR+kopYzvQ+lch52FlemuAJ8Ub+mKMqqJTOmWcLR5Rek1zrqv++lAq7xEPeko2MaSXukm2Mt9oukyXNtowukaEt+CZumY1+TaYem4KukynOkejeyIkOnKEf8ngOm7sQPOrunIThDuVOmTIxirpOlUvxvLiemEexyOculczyJD0elo+CW+uOk2LiiS3+lLmDRjlekg8TQPoumXATWgo+kqOz4JjumAFUGtVeksYEM9YukZTke0gOkfIk9xbOlTL08iXOkenk+Qb+liHFIsk+nPuF7tSOm/eWN6aemp3GOj0Om/BHBbt+kxcHJZ0ekkF3f3Uekr03d2i+mZOISpSOkim4qUeuk8TYxBjumPuKYWX+mTQasZtOljr68fS+mWY8Edpek1QsbjmekpBM0nW+mz0s/GgukxaNSdtOl1itwRaemMReZVeumX/uo1y+kdDuzdnukg8+4eeekl2e8QpumlNPSkv+lECvYCRemTYwCEpupt6AAz1+ohIwhfPOpotAlKm+ompwymteofBByA3erE1B3W8+qqqR9lnepSjSlz0uo6uywMY+o50Tatc+oijzoZe+qb+EB+TeoryUn6Yuot7kvXReoYME1zeurHu06fzuogGk/LyerJhFK2TOpIzFR0luqp81iBneqaYlvwfOopxl8OaepcNWiKierMm3NYc+o4xnlBkOqyyXuCp+pBHIOmy+qth50SX+qKN56yqOotc6dCmuo9pK11qeoufLuijeosysjZPuqBedXXP+pGD9ZGmOpkQ+ypZeoZqu0kc+qcR/Ex6+rHLPR6b+oggAw0pOq7ZRnfuupF1hv+iuqQhSAxPeqqoyhFYurIxi6ZXOq/kjgz6OomODwbRuogwT9fQeqSm02ASeobu23coOpaVHWyQeoi8o1+sOqxi5H1VepTxpLbWuoqSqllz+qJy7yf5updDsNKZ+rFnsRsquovo86kf+qVcNacy+pVudc+1uq8v+N1iurO3fjXu+q/Afwvv+oi6P/2r+peOBDu4+pZqR9tXuqtcSVpxOoliibWgOqB0igF2uo70TNbTuozQUEzT+oajUXaTep5xUUoruo7alNbPeoag1oxQeoYqoJaYuqRdIS/0OrKuo1zQeo7UI/05urNrpS8PeqahqG1o+qjc6VgaOqSDKYER+rSzaYcYuqU0apLhuqMubmBYeqGV7/0gOouHMfrdOrC98dtXOorFcjSh+osD8kZcupjS8uWguo6z885o+qO89hOmeq+K/H3UuqTO/M2teqOSfRsueqaegcT3uuQbwuU1+thlROun+ty9h0Amuui8DtKpushDUK7ouuXeUKteuuDmUKAeesZp059d+tLwlDLhOsm4VXUUeujUlcTO+sZC2NFa+uRD2p4UOuggHrc1+tOSH9+0OuWpojJ1etXQpT5POsjK5pjPutHIpzUzOspX6AXWOs49q7hiesqGbFLwuuQf7FHQusjFbqixOs0Y8Efpes4GtOftusfjdjtuesvXN8lyOtKYeCY0OsiLOK6RutVO+OSeesbQesxkOsjae8M8Os5GfcKQ+tY1QGJeOuJ6AEbbuuM2Q79U+vJ7hSLp+vG9hYcQuugLRsgseuUJRwOVetYWCDVceuVGiMWPOujcywz++tPbzNYrutBvjbenus5v0xMYuskR01ko+vDkFDbXOs4om0VpOuhn3HqtetkW4dfPuu8AYrwzOs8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'), (c) => c.charCodeAt(0));
+  const deGrados = (ra, de) => [cos(de * RAD) * cos(ra * RAD), cos(de * RAD) * sin(ra * RAD), sin(de * RAD)];
+  // Color de cuerpo negro aproximado a partir del índice B-V
+  const tono = (bv) => bv < .3 ? [mezcla(.62, .9, (bv + .4) / .7), mezcla(.74, .93, (bv + .4) / .7), 1] : bv < .8 ? [1, mezcla(.96, .9, (bv - .3) / .5), mezcla(.98, .78, (bv - .3) / .5)] : [1, mezcla(.88, .68, (bv - .8) / 1.3), mezcla(.74, .42, (bv - .8) / 1.3)];
+  const N = bytes.length / 6, POCO = 4;
+  const estrellas = new Float32Array((N + POCO) * 7);
+  for (let i = 0; i < N; i++) {
+    const v = new DataView(bytes.buffer, i * 6, 6);
+    estrellas.set([...deGrados(v.getUint16(0, true) / 65535 * 360, v.getUint16(2, true) / 65535 * 180 - 90), v.getUint8(4) / 32 - 1.5, ...tono((v.getUint8(5) - 40) / 100)], i * 7);
+  }
+  const CONSTELACIONES = [
+    ["UMa","Osa Mayor","1839 570,1659 618,1655 564,1785 537,1839 570,1935 560,2010 549,2069 493;1785 537,1765 478,1696 331,1695 315;1765 478,1674 445,1556 415;1674 445,1543 429;1659 618,1429 631,1276 607,1477 590,1655 564;1655 564,1480 541,1432 517,1348 480;1359 472,1432 517"],
+    ["Dra","Dragón","2684 569,2692 515,2626 523,2631 552,2684 569,2881 677,2752 713,2572 657,2460 615,2405 586,2312 590,2111 644,1884 698,1729 693;2752 713,2753 727;2881 677,2970 703"],
+    ["UMi","Osa Menor","2360 778,2444 758,2302 718,2227 742,2360 778,2515 820,2631 866,380 893"],
+    ["Cep","Cefeo","3074 630,3113 618,3196 626,3259 588,3338 570,3327 582,3373 584,3424 662,3548 776,3222 706,3196 626;3222 706,3424 662"],
+    ["Cas","Casiopea","286 637,215 602,142 607,101 565,23 591"],
+    ["And","Andrómeda","310 423,174 356,98 309,21 291;143 234,118 243,96 293,98 309,92 337,3545 433,3455 423;3545 433,3551 443,3544 465;174 356,142 385,125 411,174 472,245 486;3551 443,3565 464"],
+    ["Peg","Pegaso","3325 332,3408 302,3459 281,21 291,33 152,3462 152,3417 122,3404 108,3325 62,3260 99;3462 152,3459 281,3425 246,3416 236,3318 253,3262 256"],
+    ["Per","Perseo","561 323,585 319,597 358,595 400,563 426,557 478,541 482,511 499,462 535,427 559,436 528,473 496,474 449,470 410,478 396,463 388,447 397,449 410,470 410;616 504,637 484,622 477,557 478;473 496,410 492,259 507"],
+    ["Aur","Cochero","899 449,792 460,766 412,742 332,816 286,899 372,899 449,899 543,792 460,755 438,756 411"],
+    ["Tau","Tauro","844 211,690 165,672 159,649 156,657 175,672 192,816 286;649 156,602 125,518 97,608 60;518 97,512 90,542 4"],
+    ["Gem","Géminis","937 225,957 225,1010 251,1078 302,1136 319,1163 280,1140 269,1100 220,1060 206,994 164,1013 129;1100 220,1095 165"],
+    ["Ori","Orión","919 148,886 203,910 201,930 142,906 96,888 74,813 63,737 102;746 17,736 24,728 56,725 70,727 89,737 102,741 135,761 154,774 156;786 -82,811 -24,830 -3,813 63,838 99,888 74,852 -19,869 -97;852 -19,841 -12,830 -3"],
+    ["CMa","Can Mayor","957 -180,1013 -167,1058 -238,1071 -264,1054 -279,1047 -290,951 -301;1110 -293,1071 -264;1013 -167,1040 -171,1059 -156,1035 -120,1040 -171"],
+    ["CMi","Can Menor","1148 52,1118 83"],
+    ["Leo","Leo","1521 120,1518 168,1550 198,1685 205,1773 146,1686 154,1521 120;1550 198,1542 234,1482 260,1465 238"],
+    ["Vir","Virgo","1765 65,1777 18,1850 -7,1904 -14,1975 -55,2013 -112,2140 -60,2208 -57;1955 110,1939 34,1904 -14;1975 -55,2037 -6,2104 15,2216 19"],
+    ["Boo","Boyero","2068 175,2087 184,2139 192,2180 304,2180 383,2255 404,2289 333,2212 271,2139 192,2203 137;2180 383,2141 461,2134 518,2163 519,2141 461"],
+    ["CrB","Corona Boreal","2332 314,2320 291,2337 267,2357 263,2374 261,2394 269,2404 299"],
+    ["Her","Hércules","2455 192,2476 215,2503 316,2507 389,2485 424,2449 463,2422 449,2382 425;2503 316,2551 309;2507 389,2588 368;2691 373,2609 371,2588 368,2551 309,2588 248,2666 277,2694 292,2719 288;2587 144,2476 215"],
+    ["Lyr","Lira","2812 376,2811 396,2792 388,2812 376,2836 369,2847 327,2825 334,2812 376"],
+    ["Cyg","Cisne","3182 302,3116 340,3056 403,2962 451,2924 517,2893 534;3104 453,3056 403,2991 351,2927 280"],
+    ["Aql","Águila","2966 106,2977 89,2988 64,3028 -8,2981 10,2914 31,2864 139,2977 89,2914 31,2866 -49"],
+    ["Sgr","Sagitario","2744 -368,2760 -344,2752 -298,2770 -254,2734 -211;2907 -445,2910 -406,2857 -299,2814 -270,2770 -254;2988 -419,2999 -353,2990 -263,2942 -249,2913 -245,2889 -253,2838 -263,2814 -270,2752 -298,2715 -304,2760 -344,2857 -299,2867 -277,2838 -263,2862 -217,2874 -210,2894 -190,2904 -178,2904 -160;2862 -217,2844 -211,2835 -227,2838 -263"],
+    ["Sco","Escorpio","2397 -261,2401 -226,2414 -198;2401 -226,2453 -256,2474 -264,2490 -282,2525 -343,2530 -380,2536 -424,2580 -432,2643 -430,2669 -401,2656 -390,2634 -371"],
+    ["Cap","Capricornio","3044 -125,3053 -148,3072 -178,3115 -253,3130 -269,3217 -224,3268 -161,3250 -167,3206 -168,3165 -172,3044 -125"],
+    ["Aqr","Acuario","3119 -95,3132 -90,3229 -56,3314 -3,3354 -14,3372 0,3388 -1,3432 -76,3495 -92,3474 -212;3229 -56,3316 -139;3314 -3,3342 -78;3372 0,3363 14;3507 -201,3495 -92,3554 -178"],
+    ["Psc","Piscis","184 246,179 301,199 273,184 246,179 210,229 153,263 92,305 28,284 32,254 55,225 61,184 76,157 79,122 76,3598 69,3550 56,3520 64,3501 54,3493 33,3517 13,3555 18,3566 35,3550 56;3493 33,3460 38"],
+    ["Ari","Aries","425 273,318 235,287 208,284 193"],
+    ["Cnc","Cáncer","1346 119,1312 182,1308 215,1317 288;1312 182,1241 92"],
+    ["Lib","Libra","2260 -253,2227 -160,2293 -94,2339 -148,2343 -281,2347 -298;2227 -160,2339 -148"],
+    ["Oph","Ofiuco","2698 -98,2670 27,2659 46,2637 126,2544 94,2477 20,2436 -37,2446 -47,2493 -106,2576 -157;2544 94,2493 -106,2478 -166,2468 -185,2460 -200,2464 -234;2659 46,2576 -157,2605 -250,2618 -299"],
+    ["Crv","Cuervo","1821 -247,1825 -226,1840 -175,1875 -165,1886 -234,1825 -226"],
+    ["Cet","Ballena","408 32,390 56,370 85,412 101,449 89,456 41,408 32,399 3,348 -30,279 -103,260 -159,109 -180,49 -88,171 -102,210 -82,279 -103"],
+    ["Del","Delfín","3083 113,3094 146,3099 159,3117 161,3109 151,3094 146"],
+    ["Hya","Hidra","1317 64,1321 58,1308 34,1297 33,1294 57,1317 64,1338 59,1386 23,1450 -11,1419 -87,1479 -148,1526 -124,1565 -168,1624 -162,1733 -319,1782 -339,1997 -232,2116 -267,2226 -280"],
+    ["Lep","Liebre","915 -149,891 -142,867 -148,832 -178,782 -162,764 -224,821 -208,861 -224,878 -209;783 -129,782 -162,799 -132"],
+    ["Tri","Triángulo","283 296,324 350,343 338,283 296"],
+    ["Eri","Erídano","770 -51,714 -33,691 -34,630 -68,595 -135,565 -121,558 -98,532 -95,441 -89,410 -139,413 -186,456 -236,499 -218,534 -216,567 -232,689 -306,660 -340,645 -338,574 -362,543 -403,500 -431,446 -403,402 -399,367 -477,341 -515,290 -516,244 -572"]
+  ].map(([id, nombre, t]) => {
+    const lineas = t.split(';').map((l) => l.split(',').map((p) => { const [a, b] = p.split(' ').map(Number); return deGrados(a / 10, b / 10); }));
+    const todos = lineas.flat(), c = [0, 1, 2].map((k) => todos.reduce((s, p) => s + p[k], 0)), n = hypot(...c), centro = c.map((x) => x / n);
+    const largo = lineas.flatMap((l) => l.slice(1).map((p, i) => hypot(p[0] - l[i][0], p[1] - l[i][1], p[2] - l[i][2]))).reduce((a, b) => a + b, 0);
+    return { id, nombre, lineas, centro, largo, radio: max(...todos.map((p) => acos(acota(p[0] * centro[0] + p[1] * centro[1] + p[2] * centro[2], -1, 1)))), traza: 0, fuerza: 0 };
+  });
+  const porId = Object.fromEntries(CONSTELACIONES.map((c) => [c.id, c]));
+
+  // Lo que se ve a simple vista: por encima del horizonte y descontando el aire
+  const extincion = (z) => .28 * (1 / (z + .025 * exp(-11 * z)) - 1);
+  const contar = (lst, lim) => {
+    const m = giro(lst);
+    let n = 0;
+    for (let i = 0; i < N; i++) {
+      const k = i * 7, z = m[6] * estrellas[k] + m[7] * estrellas[k + 1] + m[8] * estrellas[k + 2];
+      if (z > .05 && estrellas[k + 3] + extincion(z) < lim) n++;
+    }
+    return n;
+  };
+
+  /* ---------- cámara ----------
+     Orientación en cuaterniones (columnas: derecha, arriba, atrás) y proyección
+     estereográfica, la de los planetarios: no deforma las constelaciones.
+     k = 2·tan(campo / 4) es el zoom. */
+
+  const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const uni = (v) => { const n = hypot(...v) || 1; return v.map((x) => x / n); };
+  const deMatriz = (x, y, z) => {
+    const t = x[0] + y[1] + z[2];
+    let q;
+    if (t > 0) { const s = .5 / Math.sqrt(t + 1); q = [(y[2] - z[1]) * s, (z[0] - x[2]) * s, (x[1] - y[0]) * s, .25 / s]; }
+    else if (x[0] > y[1] && x[0] > z[2]) { const s = 2 * Math.sqrt(1 + x[0] - y[1] - z[2]); q = [.25 * s, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s]; }
+    else if (y[1] > z[2]) { const s = 2 * Math.sqrt(1 + y[1] - x[0] - z[2]); q = [(y[0] + x[1]) / s, .25 * s, (z[1] + y[2]) / s, (z[0] - x[2]) / s]; }
+    else { const s = 2 * Math.sqrt(1 + z[2] - x[0] - y[1]); q = [(z[0] + x[2]) / s, (z[1] + y[2]) / s, .25 * s, (x[1] - y[0]) / s]; }
+    return uni(q);
+  };
+  const qpor = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+  const slerp = (a, b, t) => {
+    let c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    if (c < 0) { b = b.map((x) => -x); c = -c; }
+    if (c > .9995) return uni(a.map((x, i) => mezcla(x, b[i], t)));
+    const w = acos(c), s = sin(w);
+    return a.map((x, i) => (sin((1 - t) * w) * x + sin(t * w) * b[i]) / s);
+  };
+  const ejes = ([x, y, z, w]) => [[1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)], [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)], [2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)]];
+  const haciaDir = (f) => { const d = uni(cruz(f, [0, 0, 1])); return deMatriz(d, cruz(d, f), f.map((x) => -x)); };
+  const hacia = (az, alt) => haciaDir([sin(az * RAD) * cos(alt * RAD), cos(az * RAD) * cos(alt * RAD), sin(alt * RAD)]);
+  // Cámara que deja la dirección «dir» en el punto (px, py) de la pantalla (-1…1)
+  const encuadre = (dir, px, py, k, asp, vuelta = 0) => {
+    const x = px * asp * k, y = py * k, r = x * x + y * y, v = [4 * x / (4 + r), 4 * y / (4 + r), -(4 - r) / (4 + r)];
+    const e = cruz(v, [0, 0, -1]), c = -v[2];
+    return qpor(qpor(haciaDir(dir), [0, 0, sin(vuelta / 2), cos(vuelta / 2)]), uni([...e, 1 + c]));
+  };
+
+  /* ---------- el cielo en cada punto de la página ---------- */
+
+  // La noche del relato es una de julio, para que las cinco constelaciones estén altas
+  const RELATO = Date.UTC(2027, 6, 3);
+  const cuandoSol = (alt) => { let t = enMadrid(2027, 6, 3, 20); while (alturaSol(dias(t)) > alt * RAD) t += 6e4; return t; };
+  const momento = (t) => {
+    const d = dias(t), m = giro(siderea(d)), s = por(m, sol(d));
+    return { lst: siderea(d), sol: asin(s[2]) / RAD, solAz: atan2(s[0], s[1]) / RAD };
+  };
+  const OCASO = momento(cuandoSol(-1.6)), HONDA = momento(cuandoSol(-19)), OESTE = (OCASO.solAz + 360) % 360;
+  const CASA = OESTE + 9;            // acimut de la casa, un poco a la derecha del ocaso
+  const vertical = () => innerWidth <= 900 || innerWidth <= innerHeight;
+
+  let elegida = null, mirar = { az: 0, alt: 0 }, sitio = 'casa', apagadas = 0;
+  const SITIOS = { ciudad: { lim: 2.7, ciudad: 1 }, pueblo: { lim: 4.4, ciudad: .34 }, casa: { lim: 6, ciudad: 0 } };
+  const BASE = { ...HONDA, sol: -19, lim: 6, ciudad: 0, velo: 0, luna: 0, nombres: 0 };
+
+  // Se mira al sur o, si ya brilla la luna, hacia ella
+  let frente = { az: 180, alt: 20 };
+  const encara = () => {
+    const n = noche(elegida), h = por(giro(siderea(dias(n.media))), astros.luna), alt = asin(h[2]) / RAD, base = vertical() ? 17 : 23;
+    frente = alt > 8 && luz(n.fase) > .12 ? { az: atan2(h[0], h[1]) / RAD, alt: acota(alt - 19, base, 58) } : { az: 180, alt: base };
+    mirar = { az: 0, alt: 0 };
+  };
+  const enNoche = () => {
+    const n = noche(elegida), d = dias(n.media), m = momento(n.media);
+    const alto = max(0, alturaLuna(d)), brillo = luz(n.fase) * suave(0, .5, alto);
+    return { ...BASE, lst: m.lst, sol: min(-18.5, m.sol), lim: 6 - 2.7 * brillo, claridad: brillo, luna: 1, planetas: 1 };
+  };
+  const VISTAS = {
+    inicio: () => vertical()
+      ? { ...BASE, ...OCASO, q: hacia(CASA - .5, 14.5), k: .66, lim: 6 }
+      : { ...BASE, ...OCASO, q: hacia(CASA - 15, 14), k: .43, lim: 6 },
+    caida: () => ({ ...BASE, q: hacia(CASA + 12, 46), k: vertical() ? .72 : .62 }),
+    ciudad: () => ({ ...BASE, ...SITIOS[sitio], q: hacia(200, 27), k: vertical() ? .74 : .66 }),
+    cinco: () => {
+      const v = vertical(), k = v ? 2.35 : 1.2;
+      return { ...BASE, q: encuadre(por(giro(HONDA.lst), deGrados(300, 82)), v ? 0 : .52, v ? .42 : .06, k, innerWidth / innerHeight), k, cinco: 1 };
+    },
+    habitacion: (id) => {
+      const c = porId[id], v = vertical(), asp = innerWidth / innerHeight, dir = por(giro(HONDA.lst), c.centro);
+      const radio = v ? min(innerWidth * .43, innerHeight * .165) : min(innerWidth * .23, innerHeight * .37);
+      const k = acota(innerHeight * tan(c.radio / 2) / radio, .2, 1.3);
+      return { ...BASE, q: encuadre(dir, v ? 0 : .46, v ? .56 : .04, k, asp, id === 'Cep' ? PI * .53 : 0), k, activa: id, velo: .1 };
+    },
+    veladas: () => ({ ...BASE, q: hacia(120, 62), k: .8, velo: .6 }),
+    noche: () => ({ ...enNoche(), q: hacia(frente.az + mirar.az, frente.alt + mirar.alt), k: vertical() ? .84 : .78, nombres: 1 }),
+    final: () => ({ ...enNoche(), q: vertical() ? hacia(CASA, 14.5) : hacia(CASA - 15, 14), k: vertical() ? .66 : .43, lim: enNoche().lim - (apagadas > 5 ? 0 : 1.3) })
+  };
+
+  // Paradas: cada una aguanta su vista entre dos posiciones de scroll
+  let paradas = [];
+  const medir = () => {
+    const H = innerHeight, y = (el) => el.getBoundingClientRect().top + scrollY;
+    const P = (el, a, b, vista) => ({ a, b: max(a, b), vista, el });
+    const s = (id) => { const el = $('#' + id); return [el, y(el), el.offsetHeight]; };
+    const [ini] = s('inicio'), [ca, cy, ch] = s('caida'), [ci, iy, ih] = s('ciudad'), [ve, vy, vh] = s('veladas'), [no, ny, nh] = s('noche'), [fi, fy, fh] = s('final');
+    const cab = $('#habitaciones > header'), hy = y(cab);
+    paradas = [
+      P(ini, 0, H * .06, 'inicio'), P(ca, cy + ch - H * 1.02, cy + ch - H, 'caida'), P(ci, iy, iy + ih - H, 'ciudad'),
+      P(cab, hy, hy + cab.offsetHeight - H, 'cinco'),
+      ...$$('.hab').map((h) => P(h, y(h) - H * .12, y(h) + h.offsetHeight - H, 'habitacion:' + h.id)),
+      P(ve, vy, vy + vh - H * 1.1, 'veladas'), P(no, ny - H * .1, ny + nh - H, 'noche'), P(fi, fy, 1e9, 'final')
+    ];
+  };
+  const vista = (p) => { const [n, a] = p.vista.split(':'); return VISTAS[n](a); };
+  const angulo = (a, b, t) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return a + d * t; };
+  const entre = (A, B, t) => ({
+    q: slerp(A.q, B.q, t), k: exp(mezcla(Math.log(A.k), Math.log(B.k), t)), lst: angulo(A.lst, B.lst, t),
+    sol: mezcla(A.sol, B.sol, t), solAz: angulo(A.solAz * RAD, B.solAz * RAD, t) / RAD,
+    lim: mezcla(A.lim, B.lim, t), ciudad: mezcla(A.ciudad, B.ciudad, t), velo: mezcla(A.velo, B.velo, t),
+    luna: mezcla(A.luna, B.luna, t), claridad: mezcla(A.claridad || 0, B.claridad || 0, t), planetas: mezcla(A.planetas || 0, B.planetas || 0, t),
+    cinco: mezcla(A.cinco || 0, B.cinco || 0, t), nombres: mezcla(A.nombres, B.nombres, t), activa: t < .5 ? A.activa : B.activa
+  });
+  let ahora = null, parada = '';
+  const objetivo = () => {
+    const s = scrollY;
+    let i = paradas.findIndex((p) => s < p.a);
+    if (i === 0) i = 1;
+    if (i < 0) { parada = paradas.at(-1).vista; return vista(paradas.at(-1)); }
+    const A = paradas[i - 1], B = paradas[i];
+    if (s <= A.b) { parada = A.vista; return vista(A); }
+    const t = (s - A.b) / (B.a - A.b);
+    parada = t < .5 ? A.vista : B.vista;
+    if (calma) return vista(t < .5 ? A : B);
+    // Al anochecer la luz cae a ritmo constante; el resto de viajes, con salida y llegada suaves
+    if (A.vista === 'inicio') {
+      const r = entre(vista(A), vista(B), suave(.3, 1, t));
+      r.sol = mezcla(OCASO.sol, -19, t); r.lst = angulo(OCASO.lst, HONDA.lst, t);
+      return r;
+    }
+    return entre(vista(A), vista(B), suave(0, 1, t));
+  };
+
+  /* ---------- colores del cielo según la altura del sol ---------- */
+
+  const CIELOS = [
+    [2, [.20, .31, .52], [.55, .53, .62], [1, .72, .46], [1, .62, .3]],
+    [-2, [.115, .19, .37], [.37, .34, .5], [.95, .52, .33], [1, .46, .2]],
+    [-6, [.06, .11, .25], [.17, .19, .37], [.66, .33, .3], [.85, .3, .15]],
+    [-10, [.03, .06, .15], [.075, .115, .235], [.26, .2, .28], [.4, .16, .12]],
+    [-14, [.018, .033, .085], [.032, .055, .12], [.07, .085, .15], [.08, .05, .06]],
+    [-19, [.012, .02, .048], [.018, .03, .068], [.034, .052, .092], [0, 0, 0]]
+  ];
+  const colores = (alt) => {
+    let i = CIELOS.findIndex((c) => c[0] <= alt);
+    if (i < 0) i = CIELOS.length - 1;
+    if (!i) return CIELOS[0].slice(1);
+    const A = CIELOS[i - 1], B = CIELOS[i], t = acota((alt - A[0]) / (B[0] - A[0]));
+    return [1, 2, 3, 4].map((k) => A[k].map((v, j) => mezcla(v, B[k][j], t)));
+  };
+
+  /* ---------- WebGL ---------- */
+
+  const RUIDO = `
+  float h1(float n){return fract(sin(n*127.1)*43758.5453);}
+  float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+  float ruido(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+  float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*ruido(p);p=p*2.03+17.7;a*=.5;}return s;}`;
+  const CAB = '#version 300 es\nprecision highp float;';
+  const CAMARA = `uniform mat3 uR;uniform float uK,uAsp;in vec2 uv;out vec4 o;
+  vec3 rayo(){vec2 q=vec2(uv.x*uAsp,uv.y)*uK;float r=dot(q,q);return uR*vec3(4.*q/(4.+r),(4.-r)/(4.+r));}`;
+  const VERT = CAB + 'in vec2 p;out vec2 uv;void main(){uv=p;gl_Position=vec4(p,0,1);}';
+
+  // La Vía Láctea se pinta una vez en una textura (longitud × latitud galáctica) y luego solo se lee
+  const F_VIA = CAB + RUIDO + `in vec2 uv;out vec4 o;void main(){
+    float l=uv.x*3.14159,b=uv.y*50.;vec3 d=vec3(cos(l),sin(l),b*.055);vec2 p=vec2(atan(d.y,d.x)*4.,d.z*3.);
+    float cerca=exp(-l*l*.55),costura=smoothstep(3.14159,2.7,abs(l));
+    float n=mix(.5,fbm(p*1.6+3.),costura),n2=mix(.5,fbm(p*4.+9.),costura);
+    float ancho=mix(7.5,13.,cerca),b2=b+(n-.5)*9.;
+    float v=exp(-b2*b2/(ancho*ancho))*(.42+.75*cerca)*(.45+1.05*n)*(.75+.5*n2);
+    v+=exp(-(b*b)/90.-l*l*7.)*.55;
+    float grieta=exp(-pow((b2-1.2+3.*sin(l*2.))/(2.6+3.*n2),2.))*smoothstep(-.7,.2,l)*smoothstep(2.1,.7,l);
+    float polvo=smoothstep(.46,.74,fbm(p*2.6+31.))*exp(-b*b/160.);
+    v*=1.-.82*grieta*smoothstep(.25,.6,n2+n*.5);v*=1.-.6*polvo*costura;
+    o=vec4(v,cerca,0,1);}`;
+
+  const F_CIELO = CAB + RUIDO + CAMARA + `
+  uniform vec3 uCen,uMed,uHor,uBrillo,uSol;uniform mat3 uGal;uniform sampler2D uVia;
+  uniform float uViaF,uCiudad,uNubes,uT,uClaro,uVelo;
+  void main(){vec3 d=rayo();float a=max(d.z,0.);
+    vec3 c=mix(uHor,uMed,smoothstep(0.,.27,a));c=mix(c,uCen,smoothstep(.16,.82,a));
+    float cs=max(dot(normalize(d.xy+1e-5),normalize(uSol.xy)),0.);
+    c=mix(c,mix(uMed,uCen,.55),(1.-cs)*.5*exp(-a*5.));
+    c+=uBrillo*pow(cs,5.)*exp(-a*7.5)*.42+uBrillo*pow(max(dot(d,uSol),0.),40.)*.3;
+    if(uNubes>.01&&d.z>.02){
+      vec2 p=d.xy/(d.z+.13);p=mat2(.8,.6,-.6,.8)*p;p*=vec2(.8,3.4);p.x+=uT*.006;
+      float n=fbm(p*.9+5.),m=smoothstep(.47,.8,n+.12*ruido(p*7.))*smoothstep(.03,.14,d.z)*smoothstep(.85,.3,d.z);
+      vec3 cn=mix(mix(uMed,uCen,.3)*.8,uBrillo*vec3(1.,.82,.78)+uHor*.25,clamp(.2+pow(cs,2.)*exp(-a*2.2),0.,1.));
+      c=mix(c,cn,m*uNubes*.72);}
+    if(uViaF>.002){vec3 g=d*uGal;vec2 t=vec2(atan(g.y,g.x)/6.28318+.5,degrees(asin(clamp(g.z,-1.,1.)))/100.+.5);
+      vec2 v=textureLod(uVia,t,0.).rg;c+=mix(vec3(.60,.70,.98),vec3(1.,.83,.66),v.y*.75)*v.x*uViaF*smoothstep(-.02,.32,d.z);}
+    c+=vec3(.07,.10,.17)*uClaro*(.5+.8*(1.-a));
+    c+=(vec3(1.,.5,.2)*exp(-a*3.6)*.62+vec3(.20,.125,.09))*uCiudad;
+    c*=1.-uVelo;
+    c+=(h2(gl_FragCoord.xy+fract(uT)*61.)-.5)/200.;
+    o=vec4(c,1);}`;
+
+  const V_ESTRELLA = CAB + `layout(location=0) in vec3 e;layout(location=1) in float m;layout(location=2) in vec3 c;
+  uniform mat3 uR,uM;uniform float uK,uAsp,uLim,uT,uPx,uTit,uVelo;out vec4 v;out float g;
+  void main(){vec3 h=e*uM,q=h*uR;gl_Position=vec4(3,3,0,1);gl_PointSize=1.;v=vec4(0);g=0.;
+    if(h.z<.0||q.z<-.2)return;
+    float x=.28*(1./(h.z+.025*exp(-11.*h.z))-1.),b=uLim-m-x;if(b<=0.)return;
+    float n=float(gl_VertexID),tit=1.+uTit*(.12+.5*exp(-h.z*5.))*sin(uT*(2.+fract(n*.37)*4.)+n*1.7);
+    float s=1.05+.46*b+.07*b*b;vec2 p=2.*q.xy/(1.+q.z)/uK;
+    gl_Position=vec4(p.x/uAsp,p.y,0,1);g=smoothstep(3.6,6.5,b);
+    gl_PointSize=max(1.6,s*(1.+g*3.2))*uPx;v=vec4(c,min(1.,.34+b*.36)*min(1.,b*2.2)*tit*(1.-uVelo));}`;
+  const F_ESTRELLA = CAB + `in vec4 v;in float g;out vec4 o;void main(){float r=length(gl_PointCoord-.5)*2.;
+    float n=1.+g*3.2,k=r*n,a=exp(-k*k*1.7)+g*.17*exp(-r*r*5.);a*=smoothstep(1.,.75,r);o=vec4(mix(v.rgb,vec3(1),exp(-k*k*4.)*.6)*a*v.a,0.);}`;
+
+  // La luna, más grande que la de verdad para que se lea la fase
+  const V_LUNA = CAB + `uniform mat3 uR;uniform vec3 uL;uniform float uK,uAsp,uTam;in vec2 p;out vec2 uv;
+  void main(){vec3 q=uL*uR;vec2 c=2.*q.xy/(1.+q.z)/uK;uv=p*7.;gl_Position=q.z<-.2?vec4(3,3,0,1):vec4((c+p*7.*uTam)/vec2(uAsp,1),0,1);}`;
+  const F_LUNA = CAB + RUIDO + `in vec2 uv;out vec4 o;uniform vec3 uS;uniform float uA,uF;
+  void main(){float r=length(uv),disco=smoothstep(1.02,.97,r);vec3 n=vec3(uv,sqrt(max(0.,1.-r*r)));
+    float l=smoothstep(-.04,.16,dot(n,uS)),mar=smoothstep(.42,.66,fbm(uv*1.7+4.));
+    vec3 c=vec3(1.,.965,.88)*(l*(1.-.3*mar)*.98+.035);
+    float halo=(exp(-(r-1.)*1.1)*.16+exp(-(r-1.)*.42)*.055)*uF*step(1.,r)*smoothstep(7.,3.5,r);
+    o=vec4(mix(vec3(.8,.87,1.)*halo,c,disco),disco)*uA;}`;
+
+  const F_TIERRA = CAB + RUIDO + CAMARA + `
+  uniform vec3 uCen,uMed,uHor;uniform float uCasa,uClaro,uCiudad,uLuces[6],uVelo;uniform sampler2D uPinos,uCasaT;
+  float r1(float x,float n){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(mod(i,n)),h1(mod(i+1.,n)),f);}
+  float loma(float u,float n,float s){float v=0.,a=.5;u=fract(u);for(int k=0;k<6;k++){v+=a*r1(u*n+s,n);n*=2.;s=s*2.;a*=.48;}return v;}
+  const vec2 VEN[6]=vec2[6](vec2(-3.45,2.92),vec2(-1.0,5.05),vec2(-.13,2.92),vec2(3.2,2.92),vec2(6.35,2.35),vec2(-.13,.75));
+  void main(){vec3 d=rayo();float h=degrees(asin(clamp(d.z,-1.,1.)));if(h>13.)discard;
+    float az=degrees(atan(d.x,d.y)),u=az/360.,e=max(fwidth(h),.012);
+    float dc=mod(az-uCasa+180.,360.)-180.,claro=exp(-dc*dc/150.);
+    vec3 neg=uCen*.34+vec3(.004,.006,.010)+vec3(.045,.06,.09)*uClaro+vec3(.03,.014,.006)*uCiudad,niebla=mix(uHor,uMed,.45)+vec3(.05,.07,.11)*uClaro+vec3(.22,.11,.05)*uCiudad;
+    vec4 c=vec4(0);float H,a;
+    H=2.6+6.2*loma(u,14.,3.);a=smoothstep(-e,e,H-h);c=mix(c,vec4(mix(neg,niebla,.46+.25*exp(-max(h-1.5,0.)*.7)),1),a);
+    H=1.4+5.*loma(u,22.,40.);a=smoothstep(-e,e,H-h);c=mix(c,vec4(mix(neg,niebla,.25+.24*exp(-max(h-.8,0.)*.9)),1),a);
+    H=.7+3.*loma(u,31.,90.);a=smoothstep(-e,e,H-h+.18*r1(fract(u)*2600.,2600.));c=mix(c,vec4(mix(neg,niebla,.10+.13*exp(-max(h,0.)*1.2)),1),a);
+    float suelo=-.9+1.5*loma(u,17.,140.);suelo=mix(suelo,.05,claro);
+    float hp=(h-suelo+claro*2.3)/7.5;
+    a=hp<0.?1.:hp>1.?0.:texture(uPinos,vec2(az/120.,1.-hp)).a;
+    vec3 tierra=neg*(.62+.3*fbm(vec2(az*1.4,h*7.)));
+    if(claro>.5&&h>suelo)a*=smoothstep(8.,13.,abs(dc));
+    c=mix(c,vec4(tierra,1),a);
+    a=smoothstep(-e,e,suelo-h);
+    if(abs(dc)<30.){vec3 am=mix(neg*2.1,niebla,.17);tierra+=am*.16*smoothstep(-6.,0.,h)*claro;}
+    c=mix(c,vec4(tierra,1),a);
+    if(abs(dc)<13.&&h>-4.&&h<9.){
+      vec4 t=texture(uCasaT,vec2(dc/26.+.5,1.-(h+4.)/13.));
+      vec3 am=mix(neg*2.6,niebla,.3),cc=am*t.r*1.5;
+      c=mix(c,vec4(cc,1),t.a);
+      int id=int(floor(t.b*255./30.+.5))-1;
+      if(id>=0&&id<6){vec3 lz=vec3(1.,.74,.40)*(.84+.3*smoothstep(.0,1.,fract(h*1.3)));c.rgb=mix(c.rgb,lz,t.g*uLuces[id]*t.a);}
+      vec3 g=vec3(0);
+      for(int i=0;i<6;i++){vec2 q=vec2(dc,h)-VEN[i];g+=vec3(1.,.55,.20)*uLuces[i]*(exp(-dot(q,q)*1.4)*.26+exp(-dot(q,q)*.13)*.045);}
+      vec2 q=(vec2(dc,h)-vec2(-.13,-.55))*vec2(.32,1.25);g+=vec3(1.,.56,.22)*exp(-dot(q,q))*.24*uLuces[5]*step(h,.3);
+      c.rgb+=g*(.25+.75*c.a)*mix(.5,1.,t.a);c.a=max(c.a,min(1.,dot(g,vec3(.33))));
+    }
+    c.rgb*=1.-uVelo;
+    c.rgb+=(h2(gl_FragCoord.xy)-.5)/255.*c.a;o=c;}`;
+
+  // Pinar: una tira de 120° con pinos albares, que se repite
+  let semilla = 7;
+  const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  const pinta = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+  const pino = (g, x, y, alto, gordo = .2) => {
+    g.fillRect(x - alto * .012, y - alto * .5, alto * .024, alto * .5);
+    const pisos = max(5, round(alto / 9));
+    for (let i = 0; i < pisos; i++) {
+      const t = i / pisos, yy = y - alto * (.1 + .88 * t), w = alto * gordo * (1 - t) ** .82 * (.7 + azar() * .55) + 1;
+      g.beginPath(); g.moveTo(x, yy - alto * .17); g.quadraticCurveTo(x + w * .3, yy - alto * .03, x + w, yy + alto * .035 * azar());
+      g.lineTo(x + w * .45, yy - alto * .012); g.lineTo(x, yy + alto * .03); g.lineTo(x - w * .5, yy - alto * .01);
+      g.lineTo(x - w * (.8 + azar() * .3), yy + alto * .035 * azar()); g.quadraticCurveTo(x - w * .3, yy - alto * .03, x, yy - alto * .17); g.fill();
+    }
+  };
+  const pinar = () => {
+    const [c, g] = pinta(4096, 256);
+    for (let i = 0; i < 620; i++) {
+      const x = azar() * 4096, monte = .5 + .5 * sin(x / 4096 * TAU * 3 + 1) * sin(x / 4096 * TAU * 5);
+      const a = 26 + monte * 62 + azar() * 46 + (azar() > .95 ? 52 : 0);
+      const s = semilla;
+      for (const dx of [-4096, 0, 4096]) { semilla = s; pino(g, x + dx, 262, a); } // el mismo pino a los dos lados de la costura
+    }
+    return c;
+  };
+  // La casa. Rojo: claridad de la piedra; verde: cristal; azul: qué ventana es
+  const dibujaCasa = () => {
+    const [c, g] = pinta(1024, 512), Y = 354, R = (v) => `rgb(${round(v)},0,0)`;
+    const poli = (v, ...p) => { g.fillStyle = R(v); g.beginPath(); p.forEach(([x, y]) => g.lineTo(x, y)); g.fill(); };
+    const piedra = (x, y, w, h, v) => {
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = R(v); g.fillRect(x, y, w, h);
+      for (let yy = y, f = 0; yy < y + h; f++) { const hh = 6 + azar() * 5; for (let xx = x - azar() * 14; xx < x + w;) { const ww = 8 + azar() * 17; g.fillStyle = R(v * (.78 + azar() * .42)); g.fillRect(xx + .8, yy + .8, ww - 1.6, hh - 1.6); xx += ww; } yy += hh; }
+      g.restore();
+    };
+    const tejas = (p, v) => {
+      poli(v, ...p); g.save(); g.beginPath(); p.forEach(([x, y]) => g.lineTo(x, y)); g.clip();
+      const y0 = min(...p.map((q) => q[1])), y1 = max(...p.map((q) => q[1]));
+      for (let y = y0; y < y1; y += 6) for (let x = 120; x < 900; x += 7) { g.fillStyle = R(v * (.72 + azar() * .5)); g.fillRect(x + (y % 12 ? 0 : 3), y, 5, 5); }
+      g.restore();
+    };
+    const ventana = (id, x, y, w, h, arco) => {
+      g.fillStyle = R(150); g.fillRect(x - w / 2 - 5, y - h / 2 - 6, w + 10, h + 12);
+      g.fillStyle = `rgb(34,0,${id * 30})`; g.fillRect(x - w / 2 - 3, y - h / 2 - 4, w + 6, h + 8);
+      g.fillStyle = `rgb(34,255,${id * 30})`; g.fillRect(x - w / 2, y - h / 2, w, h);
+      g.fillStyle = `rgb(34,0,${id * 30})`; g.fillRect(x - 1.5, y - h / 2, 3, h); if (h > 24) g.fillRect(x - w / 2, y - 2, w, 3);
+    };
+    // árboles de detrás
+    g.fillStyle = R(16);
+    for (const [x, a] of [[205, 150], [240, 205], [282, 170], [716, 190], [845, 235], [884, 180], [925, 205], [960, 130]]) pino(g, x, Y + 4, a, .19);
+    // cuerpo de la izquierda, la casa y el granero
+    piedra(196, 262, 130, Y - 262, 84); tejas([[184, 268], [330, 268], [330, 226], [214, 232]], 58);
+    piedra(322, 196, 372, Y - 196, 104); tejas([[306, 202], [710, 202], [664, 118], [352, 118]], 66);
+    g.fillStyle = R(118); g.fillRect(304, 199, 408, 4);
+    piedra(704, 236, 116, Y - 236, 92);
+    g.save(); g.beginPath(); g.moveTo(704, 238); g.lineTo(762, 180); g.lineTo(820, 238); g.clip(); piedra(704, 178, 116, 62, 92); g.restore();
+    for (const s of [-1, 1]) { g.save(); g.translate(762, 174); g.rotate(s * .785); g.fillStyle = R(62); g.fillRect(s > 0 ? -4 : -92, -4, 96, 9); g.restore(); }
+    piedra(402, 84, 34, 56, 92); g.fillStyle = R(120); g.fillRect(397, 80, 44, 6); g.fillStyle = R(50); g.fillRect(403, 70, 32, 5); g.fillRect(405, 70, 4, 12); g.fillRect(429, 70, 4, 12);
+    // las cinco habitaciones y la planta baja, con la puerta
+    ventana(1, 376, 241, 25, 34); ventana(3, 507, 241, 25, 34); ventana(4, 638, 241, 25, 34);
+    ventana(2, 473, 157, 34, 20); ventana(5, 762, 262, 26, 38);
+    ventana(6, 420, 314, 30, 32); ventana(6, 596, 314, 30, 32); ventana(6, 262, 312, 22, 24);
+    g.fillStyle = R(150); g.fillRect(484, 286, 46, Y - 286); g.fillStyle = `rgb(34,0,180)`; g.fillRect(488, 290, 38, Y - 290);
+    g.fillStyle = 'rgb(34,150,180)'; g.fillRect(491, 294, 15, Y - 296); g.fillStyle = R(40); g.fillRect(507, 294, 17, Y - 294);
+    // emparrado, banco, tapia y pinos de delante
+    g.fillStyle = R(34); g.fillRect(450, 280, 116, 4); g.fillRect(452, 280, 3, Y - 280); g.fillRect(561, 280, 3, Y - 280);
+    for (let x = 448; x < 566; x += 4) { g.beginPath(); g.arc(x, 279 + azar() * 5, 3 + azar() * 4, 0, 7); g.fill(); }
+    piedra(150, 342, 172, 16, 70); piedra(700, 340, 220, 18, 70);
+    g.fillStyle = R(12); pino(g, 176, Y + 12, 132, .21); pino(g, 872, Y + 14, 158, .21); pino(g, 912, Y + 14, 108, .22); pino(g, 132, Y + 14, 92, .23);
+    return c;
+  };
+
+  const lienzo = $('#gl'), cielo = $('#cielo');
+  const gl = lienzo.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  let G = null;
+  const prepara = () => {
+    const compila = (v, f) => {
+      const p = gl.createProgram();
+      for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); }
+      gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+      const u = {};
+      for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name); }
+      return { p, u };
+    };
+    const cuadro = gl.createVertexArray(); gl.bindVertexArray(cuadro);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const puntos = gl.createVertexArray(), datos = gl.createBuffer(); gl.bindVertexArray(puntos); gl.bindBuffer(gl.ARRAY_BUFFER, datos);
+    gl.bufferData(gl.ARRAY_BUFFER, estrellas, gl.DYNAMIC_DRAW);
+    [[3, 0], [1, 12], [3, 16]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o); });
+    const textura = (fuente, wrap, w, h) => {
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      if (fuente) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fuente); gl.generateMipmap(gl.TEXTURE_2D); }
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, fuente ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    };
+    const via = textura(null, gl.REPEAT, 1024, 512), fb = gl.createFramebuffer(), pv = compila(VERT, F_VIA);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, via, 0);
+    gl.viewport(0, 0, 1024, 512); gl.useProgram(pv.p); gl.bindVertexArray(cuadro); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    G = { cuadro, puntos, datos, via, pinos: textura(pinar(), gl.REPEAT), casa: textura(dibujaCasa(), gl.CLAMP_TO_EDGE), cielo: compila(VERT, F_CIELO), estrella: compila(V_ESTRELLA, F_ESTRELLA), luna: compila(V_LUNA, F_LUNA), tierra: compila(VERT, F_TIERRA) };
+    cielo.classList.add('con-gl');
+  };
+  if (gl) {
+    try { prepara(); } catch (e) { G = null; console.warn('Cielo sin WebGL:', e.message); }
+    lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); G = null; });
+    lienzo.addEventListener('webglcontextrestored', () => { prepara(); poneAstros(); });
+  }
+
+  // Luna y planetas de la noche elegida
+  let astros = { luna: [0, 0, 1], sol: [1, 0, 0], planetas: [] };
+  const poneAstros = () => {
+    const d = dias(noche(elegida).media);
+    astros = { luna: luna(d), sol: sol(d), planetas: PLANETAS.map(([nombre, m, c, o]) => ({ nombre, m, c, e: planeta(o, d) })) };
+    astros.planetas.forEach((p, i) => estrellas.set([...p.e, p.m, ...p.c], (N + i) * 7));
+    if (G) { gl.bindBuffer(gl.ARRAY_BUFFER, G.datos); gl.bufferSubData(gl.ARRAY_BUFFER, N * 28, estrellas.subarray(N * 7)); }
+  };
+
+  /* ---------- pintar ---------- */
+
+  const tinta = $('#trazos'), g2 = tinta.getContext('2d');
+  let W = 1, H = 1, dprGL = 1, dpr = 1, calidad = 1;
+  const talla = () => {
+    W = cielo.clientWidth; H = cielo.clientHeight; dpr = min(devicePixelRatio || 1, 2); dprGL = dpr * calidad;
+    lienzo.width = round(W * dprGL); lienzo.height = round(H * dprGL); tinta.width = round(W * dpr); tinta.height = round(H * dpr);
+  };
+  const luces = [0, 0, 0, 0, 0, 0];
+  const lucesMeta = () => {
+    if (parada === 'final') return luces.map((_, i) => (i < 5 ? (apagadas > i ? 0 : 1) : (apagadas > 5 ? 0 : 1)));
+    if (/^(cinco|hab)/.test(parada)) return luces.map(() => 0);
+    // Al anochecer se encienden una a una; primero la planta baja
+    const orden = [3, 5, 2, 4, 6, .5];
+    return orden.map((o) => suave(0, .4, -ahora.sol - 1.4 - o * .95));
+  };
+
+  const pintaGL = (t) => {
+    const R = ejes(ahora.q), m = giro(ahora.lst), asp = W / H, [cen, med, hor, bri] = colores(ahora.sol);
+    const uR = new Float32Array([...R[0], ...R[1], ...R[2].map((x) => -x)]); // derecha, arriba, delante
+    const uM = new Float32Array(m); // filas de la matriz = columnas en GLSL: e * uM
+    const az = ahora.solAz * RAD, al = ahora.sol * RAD, uSol = [sin(az) * cos(al), cos(az) * cos(al), sin(al)];
+    const lim = mezcla(-3.2, ahora.lim, suave(-1.5, -14, ahora.sol) ** .8), noc = suave(-9, -17, ahora.sol);
+    const usa = (P) => { gl.useProgram(P.p); gl.uniformMatrix3fv(P.u.uR, false, uR); gl.uniform1f(P.u.uK, ahora.k); gl.uniform1f(P.u.uAsp, asp); return P.u; };
+    gl.viewport(0, 0, lienzo.width, lienzo.height); gl.disable(gl.BLEND); gl.bindVertexArray(G.cuadro);
+
+    let u = usa(G.cielo);
+    gl.uniform3fv(u.uCen, cen); gl.uniform3fv(u.uMed, med); gl.uniform3fv(u.uHor, hor); gl.uniform3fv(u.uBrillo, bri); gl.uniform3fv(u.uSol, uSol);
+    // galáctica → horizontal: producto de las dos matrices
+    const GAL = [-.0548756, -.8734371, -.483835, .4941094, -.4448296, .7469822, -.8676661, -.1980764, .4559838], gm = [];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) gm.push(GAL[i * 3] * m[j * 3] + GAL[i * 3 + 1] * m[j * 3 + 1] + GAL[i * 3 + 2] * m[j * 3 + 2]);
+    gl.uniformMatrix3fv(u.uGal, false, gm);
+    gl.uniform1f(u.uViaF, .34 * noc * suave(4.7, 6, ahora.lim)); gl.uniform1f(u.uCiudad, ahora.ciudad * noc); gl.uniform1f(u.uNubes, suave(-13, -3, ahora.sol));
+    gl.uniform1f(u.uT, t % 1e4); gl.uniform1f(u.uClaro, ahora.claridad || 0); gl.uniform1f(u.uVelo, ahora.velo);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.via); gl.uniform1i(u.uVia, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    gl.enable(gl.BLEND);
+    if (lim > -1.6) {
+      gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(G.puntos); u = usa(G.estrella);
+      gl.uniformMatrix3fv(u.uM, false, uM); gl.uniform1f(u.uLim, lim); gl.uniform1f(u.uVelo, ahora.velo); gl.uniform1f(u.uT, t % 1e3); gl.uniform1f(u.uPx, dprGL * (H > 700 ? 1.12 : 1)); gl.uniform1f(u.uTit, calma ? 0 : 1);
+      gl.drawArrays(gl.POINTS, 0, N + (ahora.planetas > .5 ? POCO : 0));
+    }
+    const L = por(m, astros.luna);
+    if (ahora.luna > .01 && L[2] > -.05) {
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(G.cuadro); u = usa(G.luna);
+      // Dirección del sol vista desde la luna, en ejes de pantalla alrededor de ella
+      const f = L, d0 = R[0].map((x, i) => x - f[i] * (R[0][0] * f[0] + R[0][1] * f[1] + R[0][2] * f[2])), dx = uni(d0), dy = cruz(dx, f), S = por(m, astros.sol), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const fa = noche(elegida).fase * TAU, lado = uni([dot(S, dx), dot(S, dy), 0]);
+      gl.uniform3f(u.uS, lado[0] * abs(sin(fa)), lado[1] * abs(sin(fa)), -cos(fa));
+      gl.uniform3fv(u.uL, L); gl.uniform1f(u.uTam, .023 / ahora.k); gl.uniform1f(u.uA, ahora.luna * (1 - ahora.velo)); gl.uniform1f(u.uF, luz(noche(elegida).fase));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(G.cuadro); u = usa(G.tierra);
+    gl.uniform3fv(u.uCen, cen); gl.uniform3fv(u.uMed, med); gl.uniform3fv(u.uHor, hor); gl.uniform1f(u.uCasa, CASA); gl.uniform1f(u.uClaro, ahora.claridad || 0); gl.uniform1f(u.uCiudad, ahora.ciudad * noc); gl.uniform1f(u.uVelo, ahora.velo);
+    gl.uniform1fv(u.uLuces, luces);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.pinos); gl.uniform1i(u.uPinos, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, G.casa); gl.uniform1i(u.uCasaT, 2);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+
+  // Encima, en 2D: líneas de las constelaciones, nombres, puntos cardinales y fugaces
+  const girar = $('#girar');
+  let fugaz = null, proxima = 9;
+  const TEMPORADA = ['UMa', 'Cas', 'Per', 'Aur', 'Tau', 'Gem', 'Ori', 'CMa', 'Leo', 'Vir', 'Boo', 'Her', 'Lyr', 'Cyg', 'Aql', 'Sgr', 'Sco', 'Peg', 'And', 'CMi', 'Aqr', 'Ari', 'Cap', 'Lib', 'Oph'];
+  const pintaTrazos = (t, dt) => {
+    const R = ejes(ahora.q), m = giro(ahora.lst), asp = W / H, esc = H / 2 / ahora.k;
+    const pantalla = (h) => {
+      const x = h[0] * R[0][0] + h[1] * R[0][1] + h[2] * R[0][2], y = h[0] * R[1][0] + h[1] * R[1][1] + h[2] * R[1][2], z = -(h[0] * R[2][0] + h[1] * R[2][1] + h[2] * R[2][2]);
+      return z < -.2 ? null : [W / 2 + 2 * x / (1 + z) * esc, H / 2 - 2 * y / (1 + z) * esc];
+    };
+    g2.setTransform(dpr, 0, 0, dpr, 0, 0); g2.clearRect(0, 0, W, H); g2.lineCap = 'round';
+    if (!G) { // Sin WebGL, al menos las estrellas
+      const lim = mezcla(-3, ahora.lim, suave(-1.5, -14, ahora.sol));
+      for (let i = 0; i < N; i++) { const k = i * 7, b = lim - estrellas[k + 3]; if (b < 0) break; const h = por(m, estrellas.subarray(k, k + 3)), p = h[2] > .02 && pantalla(h); if (p) { g2.globalAlpha = min(1, .25 + b * .25); g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(p[0], p[1], .4 + b * .24, 0, 7); g2.fill(); } }
+      g2.globalAlpha = 1;
+    }
+    const noc = suave(-12, -18, ahora.sol);
+    // En «Elige tu noche», los nombres solo van en el hueco libre, sin pisar los textos
+    const libre = ahora.nombres > .4 ? girar.getBoundingClientRect() : null, cabe = (p) => !libre || (p[1] > libre.top + 8 && p[1] < libre.bottom - 24);
+    for (const c of CONSTELACIONES) {
+      const deCasa = HABITACIONES.some((h) => h.id === c.id), activa = ahora.activa === c.id;
+      const meta = activa ? 1 : max(ahora.cinco && deCasa ? ahora.cinco * .6 : 0, ahora.nombres > .4 && TEMPORADA.includes(c.id) ? .34 * ahora.nombres : 0) * noc;
+      c.fuerza = calma ? meta : mezcla(c.fuerza, meta, 1 - exp(-dt * (meta > c.fuerza ? 5 : 3.4)));
+      c.traza = c.fuerza < .02 ? 0 : calma ? 1 : min(1, c.traza + dt * (activa ? .62 : 1.1));
+      if (c.fuerza < .02) continue;
+      const fin = suave(0, 1, c.traza) * c.largo;
+      let hecho = 0;
+      g2.lineWidth = activa ? 1.6 : 1.1;
+      for (const l of c.lineas) for (let i = 1; i < l.length; i++) {
+        const a = l[i - 1], b = l[i], largo = hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), v = acota((fin - hecho) / largo); hecho += largo;
+        if (!v) continue;
+        const A = por(m, a), B = por(m, b), p = pantalla(A), q = pantalla(B);
+        if (!p || !q) continue;
+        const bajo = suave(.1, .24, min(A[2], B[2])); if (!bajo) continue;
+        const n = hypot(q[0] - p[0], q[1] - p[1]), hueco = min(n * .3, activa ? 9 : 5), ux = (q[0] - p[0]) / n, uy = (q[1] - p[1]) / n, e = min(v * n, n - hueco);
+        if (e <= hueco) continue;
+        g2.globalAlpha = c.fuerza * bajo * (activa ? .85 : 1); g2.strokeStyle = activa ? '#ffc877' : '#c9d6f5';
+        g2.beginPath(); g2.moveTo(p[0] + ux * hueco, p[1] + uy * hueco); g2.lineTo(p[0] + ux * e, p[1] + uy * e); g2.stroke();
+      }
+      if (activa) for (const e of c.lineas.flat()) { // sus estrellas, con un punto de luz
+        const p = pantalla(por(m, e)); if (!p) continue;
+        const gr = g2.createRadialGradient(...p, 0, ...p, 11); gr.addColorStop(0, '#fff8e8'); gr.addColorStop(.18, '#fff3d9e6'); gr.addColorStop(.3, '#ffc87755'); gr.addColorStop(1, '#ffc87700');
+        g2.globalAlpha = c.fuerza * suave(0, .3, c.traza) * .8; g2.fillStyle = gr; g2.fillRect(p[0] - 11, p[1] - 11, 22, 22);
+      }
+      if (!activa && c.traza > .5) {
+        const h = por(m, c.centro), p = h[2] > .2 && pantalla(h);
+        if (p && p[0] > 40 && p[0] < W - 40 && cabe(p)) { g2.globalAlpha = min(1, c.fuerza * 2.3) * suave(.5, 1, c.traza) * suave(.2, .3, h[2]); g2.fillStyle = '#dbe4fa'; g2.font = `italic 500 ${W < 600 ? 16 : 18}px Ysabeau, sans-serif`; g2.textAlign = 'center'; g2.fillText(c.nombre, p[0], p[1] + 5); }
+      }
+    }
+    if (ahora.nombres > .5) {
+      g2.textAlign = 'left'; g2.font = '600 17px Ysabeau, sans-serif'; g2.fillStyle = '#ffc877'; g2.globalAlpha = suave(.5, 1, ahora.nombres);
+      for (const p of astros.planetas) { const h = por(m, p.e), q = h[2] > .13 && pantalla(h); if (q && cabe(q)) g2.fillText(p.nombre, q[0] + 11, q[1] + 5); }
+      const L = por(m, astros.luna), q = L[2] > .1 && pantalla(L); if (q && cabe(q)) g2.fillText('Luna', q[0] + 26, q[1] + 5);
+      g2.fillStyle = '#eef1f8'; g2.textAlign = 'center'; g2.globalAlpha *= .85;
+      ['Norte', 'Noreste', 'Este', 'Sureste', 'Sur', 'Suroeste', 'Oeste', 'Noroeste'].forEach((n, i) => { const a = i * PI / 4, s = pantalla([sin(a) * .9998, cos(a) * .9998, .13]); if (s) g2.fillText(n, s[0], libre.bottom); });
+    }
+    if (!calma && noc > .9 && ahora.ciudad < .2 && parada !== 'veladas') {
+      if (!fugaz && (proxima -= dt) < 0) { const x = W * (.35 + Math.random() * .55), y = H * (.08 + Math.random() * .25), a = PI * (.68 + Math.random() * .16); fugaz = { x, y, a, t: 0, l: 150 + Math.random() * 190 }; proxima = 8 + Math.random() * 12; }
+      if (fugaz) {
+        fugaz.t += dt / .75; const f = fugaz, u = suave(0, 1, f.t), v = suave(.25, 1.1, f.t), px = (s) => [f.x + cos(f.a) * f.l * s, f.y + sin(f.a) * f.l * s], A = px(u), B = px(v);
+        const gr = g2.createLinearGradient(...B, ...A); gr.addColorStop(0, '#ffffff00'); gr.addColorStop(1, '#ffffff'); g2.globalAlpha = sin(min(1, f.t) * PI) * .9; g2.strokeStyle = gr; g2.lineWidth = 1.7; g2.beginPath(); g2.moveTo(...B); g2.lineTo(...A); g2.stroke();
+        if (f.t >= 1) fugaz = null;
+      }
+    }
+    g2.globalAlpha = 1;
+  };
+
+  // Textos que dependen del scroll y del cielo
+  const frases = $$('#caida p'), cuenta = $('#cuenta'), fijo = $('.fijo');
+  let cuentaVista = 0, ultimaCuenta = '', metaCuenta = {};
+  const textos = (dt) => {
+    const caja = $('#caida').getBoundingClientRect(), t = (innerHeight * .55 - caja.top) / (caja.height - innerHeight * .45);
+    frases.forEach((p, i) => { const c = .24 + i * .28, o = suave(c - .15, c - .08, t) * (1 - suave(c + .09, c + .15, t)); p.style.opacity = o.toFixed(3); p.style.transform = calma ? '' : `translateY(${((c - t) * 90).toFixed(1)}px)`; });
+    if (parada === 'ciudad') {
+      const n = metaCuenta[sitio] ??= contar(HONDA.lst, SITIOS[sitio].lim);
+      cuentaVista = calma || abs(n - cuentaVista) < 1.5 ? n : mezcla(cuentaVista, n, 1 - exp(-dt * 4.2));
+      const s = round(cuentaVista).toLocaleString('es-ES', { useGrouping: 'always' });
+      if (s !== ultimaCuenta) cuenta.textContent = ultimaCuenta = s;
+    }
+    fijo.classList.toggle('esta', !['inicio', 'noche', 'final'].includes(parada));
+    cielo.classList.toggle('es-noche', ahora.sol < -8);
+  };
+
+  let antes = 0, lentas = 0, medidas = 0, girado = 0;
+  const cuadro = (ms) => {
+    requestAnimationFrame(cuadro);
+    const dt = min(.1, (ms - antes) / 1000 || .016);
+    const T = objetivo();
+    if (!ahora || calma) ahora = { ...T, q: T.q.slice() };
+    else {
+      const r = 1 - exp(-dt * 7), lento = 1 - exp(-dt * 2.6), q = slerp(ahora.q, T.q, r);
+      const L = angulo(ahora.lst, T.lst, parada === 'noche' ? lento : r);
+      const x = entre(ahora, T, r); x.q = q; x.lst = L; x.activa = T.activa; x.lim = mezcla(ahora.lim, T.lim, lento); x.ciudad = mezcla(ahora.ciudad, T.ciudad, lento); x.claridad = mezcla(ahora.claridad || 0, T.claridad || 0, lento);
+      ahora = x;
+    }
+    const LM = lucesMeta(); for (let i = 0; i < 6; i++) luces[i] = calma ? LM[i] : mezcla(luces[i], LM[i], 1 - exp(-dt * 9));
+    const t = calma ? 0 : ms / 1000;
+    if (G) pintaGL(t);
+    pintaTrazos(t, dt); textos(dt);
+    // Si el equipo va justo, el cielo se pinta con menos puntos
+    if (antes && !document.hidden) { medidas++; if (ms - antes > 26) lentas++; if (medidas === 50) { if (lentas > 25 && calidad > .5) { calidad *= .75; talla(); } medidas = lentas = 0; } }
+    antes = ms;
+  };
+
+  /* ---------- elegir noche ---------- */
+
+  const DIA = 864e5, hoy = (() => { const f = new Date(Date.now() + huso(Date.now()) * 36e5); return Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate()); })();
+  const NOCHES = Array.from({ length: 150 }, (_, i) => hoy + (i + 1) * DIA);
+  const di = (f, o) => new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', ...o }).format(f);
+  const mayus = (s) => s[0].toUpperCase() + s.slice(1);
+  const dibujaLuna = (f) => {
+    const k = luz(f), rx = (11 * abs(1 - 2 * k)).toFixed(2), crece = f < .5;
+    return `<svg viewBox="-13 -13 26 26" aria-hidden="true"><circle r="11.5" fill="#26324d" stroke="#6d7c9e" stroke-width=".8"/><path d="M0-11A11 11 0 0 1 0 11A${rx} 11 0 0 ${k > .5 ? 1 : 0} 0-11" fill="#fff4d8"${crece ? '' : ' transform="scale(-1 1)"'}/></svg>`;
+  };
+  const nombreFase = (f) => { const k = luz(f); return k < .03 ? 'luna nueva' : k > .97 ? 'luna llena' : k < .4 ? (f < .5 ? 'luna creciente' : 'luna menguante') : k <= .6 ? (f < .5 ? 'cuarto creciente' : 'cuarto menguante') : f < .5 ? 'luna casi llena, creciendo' : 'luna casi llena, menguando'; };
+  const tira = $('#lunas');
+  {
+    let mes = '', html = '';
+    for (const f of NOCHES) {
+      const m = di(f, { month: 'long', year: 'numeric' }), n = noche(f);
+      if (m !== mes) { html += `${mes ? '</ul></section>' : ''}<section><h4>${mayus(m.replace(' de ', ' '))}</h4><ul>`; mes = m; }
+      html += `<li><button type="button" data-f="${f}" aria-pressed="false" class="${n.negro > 5 ? 'negra' : ''}" aria-label="${mayus(di(f, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${nombreFase(n.fase)}"><small>${di(f, { weekday: 'short' }).slice(0, 3)}</small>${dibujaLuna(n.fase)}<span>${di(f, { day: 'numeric' })}</span><i></i></button></li>`;
+    }
+    tira.innerHTML = html + '</ul></section>';
+  }
+  const lista = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (/^h?i/i.test(a.at(-1)) ? ' e ' : ' y ') + a.at(-1);
+  const horas = (h) => { const m = round(h * 60 / 5) * 5, H = floor(m / 60), r = m % 60; return H ? `${H} h${r ? ` ${r} min` : ''}` : `${r} min`; };
+  const parte = (n) => {
+    const k = luz(n.fase), queda = n.negro / n.oscuro, [a, b] = n.mejor;
+    if (queda > .97) return [`${horas(n.negro)} de cielo negro`, `, ${deLas(n.ini)} ${aLas(n.fin)}, sin luna en toda la noche.`];
+    if (n.negro < .5) return ['Sin cielo negro', k > .9 ? '. La luna está casi todo el rato arriba: se ven pocas estrellas, pero se pasea por el pinar sin linterna.' : '. La luna no se va hasta el amanecer.'];
+    return [`${horas(n.negro)} de cielo negro`, b < n.fin - PASO ? `, hasta que sale la luna ${aLas(b + PASO)}.` : `, desde que se pone la luna ${aLas(a)}.`];
+  };
+  const elegir = (f, mover = true) => {
+    elegida = f; const n = noche(f); poneAstros(); encara();
+    $$('button', tira).forEach((b) => b.setAttribute('aria-pressed', +b.dataset.f === f));
+    const boton = $(`[data-f="${f}"]`, tira);
+    if (mover) tira.scrollTo({ left: boton.getBoundingClientRect().left - tira.getBoundingClientRect().left + tira.scrollLeft - (tira.clientWidth - 54) / 2, behavior: calma ? 'auto' : 'smooth' });
+    $('#p-fecha').textContent = `${mayus(di(f, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${nombreFase(n.fase)}`;
+    const [fuerte, resto] = parte(n), l = $('#p-luna'); l.textContent = resto; l.prepend(Object.assign(document.createElement('span'), { className: 'fuerte', textContent: fuerte }));
+    const m = giro(siderea(dias(n.media))), alto = (e) => por(m, e)[2];
+    const planetas = astros.planetas.filter((p) => alto(p.e) > .16).map((p) => p.nombre);
+    const estrella = ['Ori', 'Sco', 'Cyg', 'Leo', 'Peg', 'Tau', 'Boo', 'Lyr', 'And', 'Vir', 'Per'].filter((id) => alto(porId[id].centro) > .42).slice(0, planetas.length ? 2 : 3).map((id) => porId[id].nombre);
+    $('#p-ver').textContent = `${mayus(aLas(n.media))} verás ${lista([...planetas, ...estrella])}.`;
+    $('#r-fecha').textContent = `${mayus(di(f, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}. ${fuerte}.`;
+  };
+  tira.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) elegir(+b.dataset.f); });
+  tira.addEventListener('keydown', (e) => {
+    const paso = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!paso) return;
+    const f = +(document.activeElement.dataset.f || 0) + paso * DIA, b = $(`[data-f="${f}"]`, tira); if (b) { e.preventDefault(); b.focus({ preventScroll: true }); elegir(f); }
+  });
+  // Luna nueva: la noche con menos luz de cada ciclo, después de la elegida
+  const esNueva = (f) => { const k = (x) => luz(noche(x).fase); return k(f) < .04 && k(f) <= k(f - DIA) && k(f) <= k(f + DIA); };
+  $('#nueva').onclick = () => elegir(NOCHES.find((f) => f > elegida && esNueva(f)) ?? NOCHES.find(esNueva));
+  // De entrada, el próximo sábado con más de cinco horas de cielo negro
+  elegir(NOCHES.find((f) => new Date(f).getUTCDay() === 6 && noche(f).negro > 5) ?? NOCHES[0], false);
+
+  // Mirar alrededor arrastrando (o con las flechas)
+  let agarre = null;
+  girar.addEventListener('pointerdown', (e) => { agarre = [e.clientX, e.clientY, mirar.az, mirar.alt]; girar.setPointerCapture(e.pointerId); });
+  girar.addEventListener('pointermove', (e) => {
+    if (!agarre) return;
+    const g = ahora.k * 4 / RAD / innerHeight;
+    mirar.az = agarre[2] - (e.clientX - agarre[0]) * g; if (e.pointerType === 'mouse') mirar.alt = acota(agarre[3] + (e.clientY - agarre[1]) * g * .6, 10 - frente.alt, 72 - frente.alt);
+  });
+  for (const t of ['pointerup', 'pointercancel']) girar.addEventListener(t, () => { agarre = null; });
+
+  /* ---------- botones ---------- */
+
+  // En la comparación, si nadie toca, el cielo pasa solo de la ciudad a la casa
+  const radios = $$('[name=sitio]');
+  let tocado = false, relojes = [];
+  const pon = (v) => { sitio = v; radios.forEach((r) => { r.checked = r.value === v; }); };
+  radios.forEach((r) => r.addEventListener('change', () => { tocado = true; relojes.forEach(clearTimeout); pon(r.value); }));
+  if (!calma) {
+    pon('ciudad');
+    new IntersectionObserver(([e]) => {
+      if (tocado) return;
+      relojes.forEach(clearTimeout);
+      if (e.isIntersecting) relojes = [setTimeout(pon, 1700, 'pueblo'), setTimeout(pon, 3400, 'casa')];
+      else pon('ciudad');
+    }, { rootMargin: '-45% 0px' }).observe($('#ciudad'));
+  }
+
+  const luzBtn = $('#luz');
+  luzBtn.onclick = () => { const on = $('#veladas').classList.toggle('con-luz'); luzBtn.setAttribute('aria-pressed', on); luzBtn.textContent = on ? 'Volver a la luz roja' : 'Encender la luz blanca'; };
+
+  const apagar = $('#apagar'), despedida = $('#final-texto');
+  let apagando = [];
+  apagar.onclick = () => {
+    apagando.forEach(clearTimeout); apagando = [];
+    if (apagadas) { apagadas = 0; apagar.textContent = 'Apagar las luces'; $('#t-final').textContent = '¿Apagamos?'; despedida.textContent = 'Quedan cinco ventanas encendidas y ya no hace falta ninguna.'; return; }
+    apagar.textContent = 'Encender las luces';
+    for (let i = 1; i <= 6; i++) apagando.push(setTimeout(() => {
+      apagadas = i;
+      if (i === 6) { const n = contar(noche(elegida) && momento(noche(elegida).media).lst, enNoche().lim); $('#t-final').textContent = 'Buenas noches'; despedida.textContent = `La noche del ${di(elegida, { day: 'numeric', month: 'long' })} habrá ${n.toLocaleString('es-ES', { useGrouping: 'always' })} estrellas sobre esta casa, si las nubes quieren.`; }
+    }, calma ? 0 : (i - 1) * 420));
+  };
+
+  const reserva = $('#reserva'), aviso = $('[data-demo-note]');
+  const marca = (id) => { const r = $(`#r-habitaciones [value=${id}]`); if (r) r.checked = true; };
+  $$('[data-habitacion]').forEach((a) => a.addEventListener('click', () => marca(a.dataset.habitacion)));
+  $$('[data-pedir]').forEach((b) => b.addEventListener('click', () => reserva.showModal()));
+  $('[data-cerrar]').onclick = () => reserva.close();
+  $('form', reserva).addEventListener('submit', (e) => { e.preventDefault(); reserva.close(); aviso.showModal(); });
+  for (const d of [reserva, aviso]) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+
+  /* ---------- arranque ---------- */
+
+  const ajusta = () => { talla(); medir(); };
+  ajusta();
+  let ancho = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== ancho || cielo.clientHeight !== H) { ancho = innerWidth; talla(); } medir(); });
+  new ResizeObserver(medir).observe(document.body);
+  document.fonts?.load('italic 500 18px Ysabeau').catch(() => {});
+  const b = $(`[aria-pressed=true]`, tira); tira.scrollLeft = b.offsetLeft - tira.offsetLeft - (tira.clientWidth - 54) / 2;
+  requestAnimationFrame(cuadro);
+})();
+</script>
+<script defer src="/trabajos/cinta.js"></script>
+</body>
+</html>

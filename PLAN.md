@@ -240,6 +240,20 @@ con el campo `piece`. Salen de los cuatro lienzos de Design de Carlos:
   se añadieron a mano a `fuentes.css`: Google ha renovado los archivos de
   Bricolage Grotesque, Fraunces e IBM Plex Mono, y el próximo
   `pnpm fuentes:trabajos` los cambiará.
+- ~~Cielo raso → Relente, casa rural (sierra de Albarracín)~~ HECHO (dic. 2026).
+  Pieza nueva, sin lienzo de partida y segunda **inmersiva**: un cielo de verdad
+  (4.315 estrellas de catálogo, en WebGL2) detrás de toda la página. Anochece al
+  bajar y se encienden las cinco ventanas de la casa; el mismo cielo desde una
+  ciudad, un pueblo y la casa, con las estrellas contadas; cada habitación es una
+  constelación que se dibuja; las veladas, con luz roja o blanca; "Elige tu
+  noche", una tira de 150 noches con su luna que gira el cielo hasta esa fecha y
+  dice las horas sin luna y los planetas que se ven; y al final se apagan las
+  luces. Se distingue de Reloj de sol (suites en la costa, la luz del día y un
+  calendario) en que aquí se vende la noche. Es un solo archivo, sin carpeta
+  propia; las cuentas de sol, luna y planetas se contrastaron con
+  `astronomy-engine` (menos de medio grado y pocos minutos). Estrellas y líneas de
+  d3-celestial (BSD-3, licencia en el propio archivo). Ysabeau, añadida a mano a
+  `fuentes.css` por lo mismo que Señal. Sin WebGL2 queda un cielo más simple.
 
 Una pieza nueva: su HTML en `public/trabajos/`, un `<article>` en
 `trabajos.html` con `data-piece`, `data-name` y `data-kind`, el
@@ -293,8 +307,8 @@ por sector en la portada (índice), una pieza destacada (Comanda; si se llega co
 una línea, tres etiquetas de lo que se puede tocar, "Verla en vivo" y "Quiero
 algo así" como enlace. Debajo, "¿Ninguna es lo tuyo?": el mismo formulario sin
 plantilla (`piece` "Sin plantilla", nota "Quiere una web a medida, sin
-plantilla de referencia"). Son once piezas: también **Muestrario** (Estancia,
-interiorismo), **Reloj de sol** (Casa Marea, suites) y **Señal** (Hollín, videografía). La página mide unos
+plantilla de referencia"). Son doce piezas: también **Muestrario** (Estancia,
+interiorismo), **Reloj de sol** (Casa Marea, suites), **Señal** (Hollín, videografía) y **Cielo raso** (Relente, casa rural). La página mide unos
 6.300 px en escritorio, frente a ~10.000. "¿Ninguna es lo tuyo?" va dentro de
 la rejilla: a lo ancho si las piezas de la rejilla son pares; si son impares,
 ocupa el hueco junto a la última.
@@ -505,4 +519,5 @@ correcto.
 | dic. 2026 | SEO básico tras ver en Search Console 4 de 5 URLs "Detectada: actualmente sin indexar" y `/trabajos.html` sin página de referencia. **Cambia una decisión: `/app.html` se indexa** (fuera el `noindex` y el `Disallow` de `robots.txt`): título y descripción propios, `canonical` único para todas sus variantes (`?c=`, `?sector=`) y un texto fijo "Qué es Maketa" (h1, cómo se usa, para quién es) en el HTML inicial, fuera de `#root`. En escritorio se lee bajo el configurador; en el móvil se oculta esa copia y `App.jsx` la repite al final de la hoja, porque lienzo y hoja son fijos y alargar el documento haría bailar la barra de Safari. Menú con "Trabajos" (`/trabajos.html`) en portada, `/trabajos.html` (más "Inicio") y legales; pie con Inicio, Trabajos, Diseñar mi web y legales. Las demos enlazan "Volver a todos los trabajos" y tres afines. Descripciones de 140–160 caracteres y `alt` en todas las páginas. Sitemap con `<lastmod>` y solo tres URLs (portada, configurador, trabajos): legales y demos fuera, con `noindex, follow`. **Al cambiar el texto de una página, se actualiza su `<lastmod>` en `public/sitemap.xml`.** |
 | dic. 2026 | Botones: los principales de la landing vuelven a rellenarse de azul al pasar el ratón, solo con ratón (`hover: hover`), para que no se quede pegado en el móvil. **Borde "aurora"** (borde entero en azules que giran despacio, con halo; `.btn--luz` en `landing.css`) solo en el botón del hero y en los del cierre (portada y `/trabajos.html`), que nunca se ven a la vez con otro; en el resto se descartó porque un brillo repetido deja de señalar. Se probaron antes una luz que recorría el borde y otras tres variantes: obligaban a seguir una línea con la vista. En el configurador, "Quiero esta web" se enciende igual tras **4 cambios** de diseño o contenido en la visita (`CAMBIOS_PARA_AURORA` en `App.jsx`). Medir con `cta_highlighted` y con `aurora` en `contact_opened`: si los que piden la web con el botón encendido no suben, se quita. Arreglado de paso: la demo "Pruébalo aquí" se quedaba en blanco al cambiar de negocio desde `8dd2aea` (la variable `fill` de "Volver arriba" pisaba la función de la demo). |
 | dic. 2026 | Undécima web a medida: **Señal** (Hollín, videografía, Gijón), en `public/trabajos/senal.html` con su carpeta de vídeos y fotogramas. En la portada, en `/trabajos.html` y enlazada desde Analógica y Mesa de trabajo. |
+| dic. 2026 | Duodécima web a medida: **Cielo raso** (Relente, casa rural, sierra de Albarracín), en `public/trabajos/cielo-raso.html`. Cuarta del carrusel de la portada, junto a Señal en `/trabajos.html` con la etiqueta "Inmersiva", y enlazada desde Señal y Reloj de sol. Con dos inmersivas sigue sin hacer falta un filtro. |
 | dic. 2026 | **Fuera `video/`** (Remotion: reels, carruseles, portadas, `ideas.json`), a priori de forma temporal: recuperable desde git; los renders de `video/out/` se borraron. El test de iconos deja de mirar las secciones de los reels. El eslogan de la web pasa a **"Imagina tu web. Yo la construyo."** (hero, `<title>`, `og:title`, `og.png` regenerada); los reels decían "Diséñala tú. Yo la construyo." y no se tocaron. |

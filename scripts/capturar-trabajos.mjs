@@ -105,6 +105,16 @@ const GUIONES = {
     await p.wait(1000); await p.scrollTo('#video', 0)
     await p.wait(1500); await p.click('#tiras button', 1)
     await p.wait(1500)
+  },
+  // Anochece al bajar, se encienden las ventanas y se dibuja el Dragón.
+  'cielo-raso': async (p) => {
+    await p.wait(700)
+    for (const f of [0.3, 0.6, 1]) {
+      await p.run(`(() => { const s = document.querySelector('#caida'); scrollTo({ top: s.offsetTop + (s.offsetHeight - innerHeight) * ${f}, behavior: 'smooth' }) })()`)
+      await p.wait(1100)
+    }
+    await p.scrollTo('#Dra', -60)
+    await p.wait(3400)
   }
 }
 
@@ -117,7 +127,9 @@ mkdirSync(OUT_VID, { recursive: true })
 const work = mkdtempSync(join(tmpdir(), 'maketa-capturas-'))
 const port = 9300 + Math.floor(Math.random() * 500)
 const chrome = spawn(CHROME, [
-  '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--force-device-scale-factor=1',
+  // Sin GPU, el cielo de Cielo raso (WebGL) se pinta por software y su vídeo sale a
+  // tirones: si se pide solo esa pieza, Chrome usa la tarjeta gráfica.
+  '--headless=new', ...(ids.join() === 'cielo-raso' ? [] : ['--disable-gpu', '--enable-unsafe-swiftshader']), '--hide-scrollbars', '--mute-audio', '--force-device-scale-factor=1',
   `--remote-debugging-port=${port}`, `--user-data-dir=${join(work, 'perfil')}`, `--window-size=${FORMATOS[0].W},${FORMATOS[0].H}`, 'about:blank'
 ], { stdio: 'ignore' })
 
