@@ -159,7 +159,10 @@ input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border: 0; bord
 .fotos h3 { margin-top: 18px; font-size: clamp(28px, 2.6vw, 40px); line-height: 1.08; }
 .fotos p { margin-top: 8px; }
 #datos { padding: clamp(70px, 11svh, 130px) var(--lado); background: var(--verde); color: var(--papel); }
-#datos dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); column-gap: clamp(28px, 6vw, 110px); margin: clamp(34px, 4.6vw, 66px) 0 0; }
+#datos ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 40px clamp(24px, 4vw, 64px); margin-top: clamp(38px, 5vw, 72px); }
+#datos li { text-wrap: pretty; }
+#datos .num { display: block; margin-bottom: 10px; font-size: clamp(64px, 7vw, 108px); line-height: .95; color: var(--rosa); }
+#datos dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); column-gap: clamp(28px, 6vw, 110px); margin: clamp(48px, 6vw, 88px) 0 0; }
 #datos dl div { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); gap: 4px 20px; align-items: baseline; padding: 20px 0 22px; border-top: 1px solid #fbf7ec4d; }
 #datos dt { font: 400 27px/1.15 Elsie, Georgia, serif; color: var(--rosa); }
 #datos dd { margin: 0; max-width: 32em; text-wrap: pretty; }
@@ -171,6 +174,7 @@ input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border: 0; bord
 .meses { display: grid; gap: 4px; }
 .meses li { display: grid; grid-template-columns: 7.4em minmax(0, 1fr); align-items: center; border-top: 1px solid var(--linea); padding: 8px 0; }
 .meses h3 { font-size: 24px; }
+.meses h3::first-letter { text-transform: uppercase; }
 .meses div { display: flex; flex-wrap: wrap; gap: 6px; }
 .meses button { width: 48px; height: 48px; border-radius: 50%; font-weight: 700; font-variant-numeric: lining-nums; transition: background .2s ease, color .2s ease; }
 .meses button:not(:disabled):hover { background: var(--rosa-2); }
@@ -244,7 +248,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .fotos li:nth-child(n) { grid-column: 1 / -1; margin-top: 0; }
   .pedir { grid-template-columns: minmax(0, 1fr); }
   .lado { position: relative; top: 0; }
-  .meses li { grid-template-columns: 5.4em minmax(0, 1fr); }
+  .meses li { grid-template-columns: 5.1em minmax(0, 1fr); }
+  .meses div { gap: 2px; }
   .meses h3 { font-size: 19px; }
   .precio { padding-top: 8px; }
   .precio .num { font-size: 28px; }
@@ -295,7 +300,7 @@ body:has(dialog[open]) { overflow: hidden; }
         </div>
         <div class="frase">
           <h1>¿Cabe vuestra boda?</h1>
-          <p class="texto">Finca para bodas de 40 a 200 invitados, a 12 km de Segovia. Abrid el sobre, montad la vuestra y ved cuánto cuesta.</p>
+          <p class="texto">Finca para bodas de 40 a 200 invitados, a 12 km de Segovia. Abrid el sobre, sentad a todos, también a vuestra tía, y ved cuánto cuesta.</p>
           <a class="btn btn--lacre" href="#finca" data-abrir>Abrir el sobre</a>
         </div>
         <div class="solapa">
@@ -330,9 +335,9 @@ body:has(dialog[open]) { overflow: hidden; }
 
   <section id="finca" aria-label="La finca">
     <div>
-      <p>En la casa podéis dormir 32, en catorce habitaciones.</p>
-      <p>Bajo los olmos os casáis, por lo civil o a vuestra manera.</p>
-      <p>Y en el jardín cenáis y bailáis, hasta 200 personas.</p>
+      <p>En la casa dormís 32. Los que ronquen, al fondo.</p>
+      <p>Bajo los olmos, el sí quiero. Se admiten lágrimas.</p>
+      <p>Y en el jardín, cena y baile para 200. Zapatos opcionales.</p>
     </div>
   </section>
 
@@ -371,25 +376,29 @@ body:has(dialog[open]) { overflow: hidden; }
 
   <div class="hoja">
     <section id="verdad" aria-labelledby="t-verdad">
-      <h2 id="t-verdad">Y de verdad es así</h2>
+      <h2 id="t-verdad">Y sí, también existe sin papel</h2>
       <ul class="fotos"></ul>
     </section>
     <section id="datos" aria-labelledby="t-datos">
       <h2 id="t-datos">Lo que todos nos preguntáis</h2>
+      <ul>
+        <li><span class="num">1</span>Boda por fin de semana: la vuestra. No os cruzaréis con otros novios en el baño. Entráis el viernes a las 17:00 y salís el domingo a las 12:00.</li>
+        <li><span class="num">32</span>Camas en la casa, por 1.600&nbsp;€ el fin de semana. Repartidlas con cariño, que luego hay lío. Los demás tienen hoteles en Segovia, a 15 minutos.</li>
+        <li><span class="num">4:00</span>Hora de apagar la música. Hasta entonces, a tope: los vecinos más cercanos son vacas y no se han quejado nunca.</li>
+        <li><span class="num">200</span>Invitados a cubierto si le da por llover. La carpa cuesta 1.800&nbsp;€ y lo decidimos juntos 48 horas antes. Si sale el sol, ni se monta ni se paga.</li>
+      </ul>
       <dl>
-        <div><dt>Precio</dt><dd>Son 4.500&nbsp;€ por la finca y 135&nbsp;€ por invitado, con el IVA ya incluido. Los menores de 12 años pagan 60&nbsp;€.</dd></div>
-        <div><dt>Qué incluye</dt><dd>Casi todo: aperitivo, menú con bebida, tres horas de barra libre, mesas, sillas, mantelería, arco de flores y sonido. Y una coordinadora ese día, para que vosotros solo tengáis que disfrutar.</dd></div>
-        <div><dt>Cocina</dt><dd>Cocinamos nosotros. Hay menú vegetariano, vegano y sin gluten: decidnos qué necesita cada uno. A la prueba podéis venir seis, y os invitamos.</dd></div>
-        <div><dt>Si llueve</dt><dd>Tranquilos, hay carpa para los 200: cubre ceremonia, banquete y baile. Cuesta 1.800&nbsp;€ y lo decidimos juntos 48 horas antes. Si no se monta, no la pagáis.</dd></div>
-        <div><dt>Dormir</dt><dd>En la casa cabéis 32, de viernes a domingo, por 1.600&nbsp;€. Para los demás hay hoteles en Segovia, a 15 minutos.</dd></div>
-        <div><dt>Horarios</dt><dd>Podéis llegar el viernes desde las 17:00 y quedaros hasta el domingo a las 12:00. La noche de la boda, música hasta las 4:00.</dd></div>
-        <div><dt>Llegar</dt><dd>Estamos a 12&nbsp;km de Segovia y a una hora y cuarto de Madrid. Hay sitio para 90 coches y, si preferís no conducir, un autobús a Segovia por 380&nbsp;€. Se puede ir a todas partes en silla de ruedas.</dd></div>
-        <div><dt>Reservar</dt><dd>Guardamos vuestra fecha con 1.500&nbsp;€. Si cambiáis de planes con más de seis meses, os los devolvemos. El número final de invitados nos lo decís 15 días antes.</dd></div>
+        <div><dt>Precio</dt><dd>4.500&nbsp;€ por la finca y 135&nbsp;€ por invitado, IVA incluido. Los menores de 12 pagan 60&nbsp;€, aunque repitan de todo.</dd></div>
+        <div><dt>Qué incluye</dt><dd>Aperitivo, menú con bebida, tres horas de barra libre, mesas, sillas, mantelería, arco de flores y sonido. Y una coordinadora, para que nadie os pregunte dónde va el centro de mesa.</dd></div>
+        <div><dt>Cocina</dt><dd>Cocinamos nosotros. Hay menú vegetariano, vegano, sin gluten y para el primo que solo come pasta. A la prueba venís seis y os invitamos: traed hambre.</dd></div>
+        <div><dt>Lo legal</dt><dd>Podéis casaros aquí por lo civil. Os ayudamos con el ayuntamiento, pero el expediente lo abrís vosotros, y mejor con seis meses de margen.</dd></div>
+        <div><dt>Llegar</dt><dd>A 12&nbsp;km de Segovia y a una hora y cuarto de Madrid. Caben 90 coches. Para los que brinden mucho, hay autobús a Segovia por 380&nbsp;€. Y se llega a todo en silla de ruedas.</dd></div>
+        <div><dt>Reservar</dt><dd>Con 1.500&nbsp;€ la fecha es vuestra. Si cambiáis de idea con más de seis meses, os los devolvemos sin preguntar. La lista final, 15 días antes: sí, ese primo tiene que contestar ya.</dd></div>
       </dl>
     </section>
 
     <section id="visita" aria-labelledby="t-visita">
-      <h2 id="t-visita">Poned fecha y venid a verla</h2>
+      <h2 id="t-visita">Vosotros ponéis la fecha y nosotros, las croquetas</h2>
       <div class="pedir">
         <div>
           <ul class="meses"></ul>
@@ -399,7 +408,7 @@ body:has(dialog[open]) { overflow: hidden; }
               <div class="campo"><label for="v-dos">El de tu pareja</label><input id="v-dos" name="dos" autocomplete="off" maxlength="24" required></div>
               <div class="campo ancho"><label for="v-email">Email</label><input id="v-email" name="email" type="email" autocomplete="email" required></div>
             </div>
-            <p class="texto">Os escribimos en dos días con el presupuesto para <span id="v-n"></span>. Las visitas son de miércoles a viernes: en una hora os lo enseñamos todo, sin compromiso.</p>
+            <p class="texto">En dos días os escribimos con el presupuesto para <span id="v-n"></span>. Las visitas son de miércoles a viernes y duran una hora. Sin compromiso: el único que os vais a poner es el vuestro.</p>
             <div class="botones"><button type="submit" class="btn btn--lacre">Pedir visita</button><a class="btn" href="#montar">Cambiar el montaje</a></div>
           </form>
         </div>
@@ -1136,11 +1145,11 @@ body:has(dialog[open]) { overflow: hidden; }
   function pinta() {
     const { n, momento, lluvia } = boda, C = filas(n), B = plano(), larga = boda.mesas === 'largas';
     nEl.textContent = n;
-    const carpa = 'Tranquilos, la carpa lo cubre todo. Lo decidimos juntos 48 horas antes.';
+    const carpa = 'Tranquilos: la carpa lo tapa todo, peinados incluidos. Se decide 48 horas antes.';
     [p1.textContent, p2.textContent] = {
-      ceremonia: [`${C.total} filas de ${C.lado * 2}, con pasillo`, lluvia ? carpa : 'Ponemos las sillas, el arco de flores y el micrófono.'],
-      banquete: [`${B.lista.length} mesas ${larga ? 'largas' : 'redondas'} de ${entre(B.reparto)}, y la vuestra`, lluvia ? carpa : 'Ponemos la mantelería, la vajilla y los centros de flores.'],
-      baile: ['Pista de 210 m², con sonido y luces', lluvia ? carpa : 'Tenéis música hasta las 4:00 y tres horas de barra libre.']
+      ceremonia: [`${C.total} filas de ${C.lado * 2}, con pasillo`, lluvia ? carpa : 'Ponemos sillas, flores y micrófono. Los pañuelos los traéis vosotros.'],
+      banquete: [`${B.lista.length} mesas ${larga ? 'largas' : 'redondas'} de ${entre(B.reparto)}, y la vuestra`, lluvia ? carpa : 'Ponemos mantel, vajilla y flores. Lo de quién va con quién es cosa vuestra.'],
+      baile: ['Pista de 210 m², con sonido y luces', lluvia ? carpa : 'Música hasta las 4:00 y tres horas de barra libre. Luego no digáis.']
     }[momento];
     p3.textContent = euros(precio()); $('#p-4').textContent = lluvia ? 'Con finca, menú, barra y carpa' : 'Con finca, menú y barra libre';
     bConga.hidden = momento !== 'baile'; bConga.setAttribute('aria-pressed', boda.conga); bConga.textContent = boda.conga ? 'Parar la conga' : 'Hacer la conga';
@@ -1158,9 +1167,9 @@ body:has(dialog[open]) { overflow: hidden; }
 
   const foto = (id, w, h) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}&h=${h}&fit=crop`;
   $('.fotos').innerHTML = [
-    [26594093, 1200, 860, 'Mesa larga con mantel blanco puesta sobre el césped', 'El banquete', 'En mesa larga o redonda, como más os guste. Las sillas pueden ser blancas o de madera, al mismo precio.'],
-    [11433914, 860, 1000, 'Sillas blancas a los lados de un arco de flores delante del bosque', 'La ceremonia', 'Si queréis que tenga validez legal, os ayudamos con el ayuntamiento. El expediente lo abrís vosotros.'],
-    [30505259, 1500, 860, 'Gente bailando de noche bajo guirnaldas de bombillas', 'El baile', 'Traed a vuestro DJ o a vuestro grupo, sin pagar más. La pista queda a 60 metros de la casa, así los niños pueden dormir.']
+    [26594093, 1200, 860, 'Mesa larga con mantel blanco puesta sobre el césped', 'El banquete', 'Mesa larga o redonda, sillas blancas o de madera, todo al mismo precio. Lo difícil será elegir quién va al lado del cuñado.'],
+    [11433914, 860, 1000, 'Sillas blancas a los lados de un arco de flores delante del bosque', 'La ceremonia', 'El arco de flores y el micrófono van incluidos. El discurso de vuestro mejor amigo, bajo vuestra responsabilidad.'],
+    [30505259, 1500, 860, 'Gente bailando de noche bajo guirnaldas de bombillas', 'El baile', 'Traed a vuestro DJ o a vuestro grupo sin pagar más. La pista queda a 60 metros de la casa: los niños duermen y los mayores, ya veremos.']
   ].map(([id, w, h, alt, t, p]) => `<li><figure><img src="${foto(id, w, h)}" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async"></figure><h3>${t}</h3><p class="texto">${p}</p></li>`).join('');
 
   /* ---------- 4. fecha: seis meses de temporada, con la hora de la puesta de sol ---------- */
@@ -1192,7 +1201,7 @@ body:has(dialog[open]) { overflow: hidden; }
     $('#i-nombres').textContent = `${a} ${/^h?i(?![aeou])/i.test(b) ? 'e' : 'y'} ${b}`;
     $('#i-dia').textContent = `Sábado ${di(fecha, { day: 'numeric', month: 'long' })} de ${anio}, a las ${di(hora, H)}`;
     $('#i-monta').textContent = `${boda.n} invitados en ${B.lista.length} mesas ${boda.mesas}${boda.lluvia ? ', con la carpa prevista' : ''}`;
-    $('#i-sol').textContent = `El sol se pone a las ${di(sol, H)}, con el aperitivo ya servido.`;
+    $('#i-sol').textContent = `El sol se pone a las ${di(sol, H)}. Id preparando la foto.`;
     $('#v-n').textContent = `${boda.n} invitados, que rondará los ${euros(precio())}`;
   }
   for (const c of [uno, dos]) c.addEventListener('input', () => invita());

@@ -265,7 +265,7 @@ con el campo `piece`. Salen de los cuatro lienzos de Design de Carlos:
   plano de mesas. Es útil además de vistosa: la petición llega con el montaje
   hecho. El panel da un precio orientativo que cambia con los invitados y la carpa, y
   "Lo que todos nos preguntáis" responde a lo que hace falta saber antes de visitar
-  (Carlos pidió información necesaria en lugar de detalles, y un tono siempre cercano). Se eligió antes que el escape room (muy nicho) y que un estudio de tatuaje.
+  (Carlos pidió información necesaria en lugar de detalles, y un tono siempre cercano y divertido). Se eligió antes que el escape room (muy nicho) y que un estudio de tatuaje.
   Un solo archivo, en WebGL2 escrito a mano; sin WebGL2 queda el plano de mesas.
   Elsie y Alegreya Sans, añadidas a mano a `fuentes.css` por lo mismo que Señal.
 
