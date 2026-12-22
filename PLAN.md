@@ -254,6 +254,20 @@ con el campo `piece`. Salen de los cuatro lienzos de Design de Carlos:
   `astronomy-engine` (menos de medio grado y pocos minutos). Estrellas y líneas de
   d3-celestial (BSD-3, licencia en el propio archivo). Ysabeau, añadida a mano a
   `fuentes.css` por lo mismo que Señal. Sin WebGL2 queda un cielo más simple.
+- ~~Convite → Tresolmos, finca para bodas (Segovia)~~ HECHO (dic. 2026). Pieza
+  nueva y tercera **inmersiva**. La portada es un sobre lacrado que se abre con el
+  scroll (o con el botón, que lo recorre solo); la carta llena la pantalla y de esa
+  hoja se levanta la finca, como un desplegable de papel. Luego se monta la boda:
+  de 40 a 200 invitados, mesas redondas o largas, ceremonia, banquete o baile, y
+  la carpa por si llueve. Cada figura es un invitado y va andando a su sitio; en el
+  baile se puede hacer la conga. Al final, la fecha y la petición de visita rellenan
+  una invitación con los nombres, la hora (según la puesta de sol en Segovia) y el
+  plano de mesas. Es útil además de vistosa: la petición llega con el montaje
+  hecho. El panel da un precio orientativo que cambia con los invitados y la carpa, y
+  "Lo que todos nos preguntáis" responde a lo que hace falta saber antes de visitar
+  (Carlos pidió información necesaria en lugar de detalles, y un tono siempre cercano). Se eligió antes que el escape room (muy nicho) y que un estudio de tatuaje.
+  Un solo archivo, en WebGL2 escrito a mano; sin WebGL2 queda el plano de mesas.
+  Elsie y Alegreya Sans, añadidas a mano a `fuentes.css` por lo mismo que Señal.
 
 Una pieza nueva: su HTML en `public/trabajos/`, un `<article>` en
 `trabajos.html` con `data-piece`, `data-name` y `data-kind`, el
@@ -307,8 +321,8 @@ por sector en la portada (índice), una pieza destacada (Comanda; si se llega co
 una línea, tres etiquetas de lo que se puede tocar, "Verla en vivo" y "Quiero
 algo así" como enlace. Debajo, "¿Ninguna es lo tuyo?": el mismo formulario sin
 plantilla (`piece` "Sin plantilla", nota "Quiere una web a medida, sin
-plantilla de referencia"). Son doce piezas: también **Muestrario** (Estancia,
-interiorismo), **Reloj de sol** (Casa Marea, suites), **Señal** (Hollín, videografía) y **Cielo raso** (Relente, casa rural). La página mide unos
+plantilla de referencia"). Son trece piezas: también **Muestrario** (Estancia,
+interiorismo), **Reloj de sol** (Casa Marea, suites), **Señal** (Hollín, videografía), **Cielo raso** (Relente, casa rural) y **Convite** (Tresolmos, finca para bodas). La página mide unos
 6.300 px en escritorio, frente a ~10.000. "¿Ninguna es lo tuyo?" va dentro de
 la rejilla: a lo ancho si las piezas de la rejilla son pares; si son impares,
 ocupa el hueco junto a la última.
@@ -520,4 +534,5 @@ correcto.
 | dic. 2026 | Botones: los principales de la landing vuelven a rellenarse de azul al pasar el ratón, solo con ratón (`hover: hover`), para que no se quede pegado en el móvil. **Borde "aurora"** (borde entero en azules que giran despacio, con halo; `.btn--luz` en `landing.css`) solo en el botón del hero y en los del cierre (portada y `/trabajos.html`), que nunca se ven a la vez con otro; en el resto se descartó porque un brillo repetido deja de señalar. Se probaron antes una luz que recorría el borde y otras tres variantes: obligaban a seguir una línea con la vista. En el configurador, "Quiero esta web" se enciende igual tras **4 cambios** de diseño o contenido en la visita (`CAMBIOS_PARA_AURORA` en `App.jsx`). Medir con `cta_highlighted` y con `aurora` en `contact_opened`: si los que piden la web con el botón encendido no suben, se quita. Arreglado de paso: la demo "Pruébalo aquí" se quedaba en blanco al cambiar de negocio desde `8dd2aea` (la variable `fill` de "Volver arriba" pisaba la función de la demo). |
 | dic. 2026 | Undécima web a medida: **Señal** (Hollín, videografía, Gijón), en `public/trabajos/senal.html` con su carpeta de vídeos y fotogramas. En la portada, en `/trabajos.html` y enlazada desde Analógica y Mesa de trabajo. |
 | dic. 2026 | Duodécima web a medida: **Cielo raso** (Relente, casa rural, sierra de Albarracín), en `public/trabajos/cielo-raso.html`. Cuarta del carrusel de la portada, junto a Señal en `/trabajos.html` con la etiqueta "Inmersiva", y enlazada desde Señal y Reloj de sol. Con dos inmersivas sigue sin hacer falta un filtro. |
+| dic. 2026 | Decimotercera web a medida: **Convite** (Tresolmos, finca para bodas, Segovia), en `public/trabajos/convite.html`. Sexta del carrusel de la portada, detrás de Cielo raso en `/trabajos.html` con la etiqueta "Inmersiva", y enlazada desde Cielo raso y Comanda. Con tres inmersivas ya tendría sentido el filtro: pendiente de que Carlos lo decida. |
 | dic. 2026 | **Fuera `video/`** (Remotion: reels, carruseles, portadas, `ideas.json`), a priori de forma temporal: recuperable desde git; los renders de `video/out/` se borraron. El test de iconos deja de mirar las secciones de los reels. El eslogan de la web pasa a **"Imagina tu web. Yo la construyo."** (hero, `<title>`, `og:title`, `og.png` regenerada); los reels decían "Diséñala tú. Yo la construyo." y no se tocaron. |

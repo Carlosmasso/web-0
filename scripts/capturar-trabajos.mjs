@@ -115,6 +115,15 @@ const GUIONES = {
     }
     await p.scrollTo('#Dra', -60)
     await p.wait(3400)
+  },
+  // Se rompe el lacre, se levanta la finca, cambian las mesas y acaba en la conga.
+  convite: async (p) => {
+    const baja = (sel, f, ms) => p.run(`new Promise((fin) => { const s = document.querySelector('${sel}'), a = scrollY, b = s.offsetTop + (s.offsetHeight - innerHeight) * ${f}, t0 = performance.now(); const va = (t) => { const k = Math.min(1, (t - t0) / ${ms}); scrollTo({ top: a + (b - a) * k * k * (3 - 2 * k), behavior: 'instant' }); k < 1 ? requestAnimationFrame(va) : fin() }; requestAnimationFrame(va) })`)
+    await p.wait(300); await baja('#inicio', 1, 2300)
+    await baja('#montar', 0.3, 2400); await p.wait(1000)
+    await p.click('[value=largas]'); await p.wait(1100)
+    await p.click('[value=baile]'); await p.wait(1700)
+    await p.click('#conga'); await p.wait(2400)
   }
 }
 
@@ -127,9 +136,9 @@ mkdirSync(OUT_VID, { recursive: true })
 const work = mkdtempSync(join(tmpdir(), 'maketa-capturas-'))
 const port = 9300 + Math.floor(Math.random() * 500)
 const chrome = spawn(CHROME, [
-  // Sin GPU, el cielo de Cielo raso (WebGL) se pinta por software y su vídeo sale a
-  // tirones: si se pide solo esa pieza, Chrome usa la tarjeta gráfica.
-  '--headless=new', ...(ids.join() === 'cielo-raso' ? [] : ['--disable-gpu', '--enable-unsafe-swiftshader']), '--hide-scrollbars', '--mute-audio', '--force-device-scale-factor=1',
+  // Sin GPU, el cielo de Cielo raso y la maqueta de Convite (WebGL) se pintan por software
+  // y su vídeo sale a tirones: si se pide solo una de esas piezas, Chrome usa la tarjeta gráfica.
+  '--headless=new', ...(ids.length === 1 && ['cielo-raso', 'convite'].includes(ids[0]) ? [] : ['--disable-gpu', '--enable-unsafe-swiftshader']), '--hide-scrollbars', '--mute-audio', '--force-device-scale-factor=1',
   `--remote-debugging-port=${port}`, `--user-data-dir=${join(work, 'perfil')}`, `--window-size=${FORMATOS[0].W},${FORMATOS[0].H}`, 'about:blank'
 ], { stdio: 'ignore' })
 
